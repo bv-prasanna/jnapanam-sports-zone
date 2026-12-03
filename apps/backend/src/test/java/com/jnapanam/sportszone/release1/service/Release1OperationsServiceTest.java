@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
+import org.mockito.ArgumentCaptor;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -110,8 +111,9 @@ class Release1OperationsServiceTest {
         when(jdbc.queryForList(contains("facility_id in (?,?)"), any(Object[].class))).thenReturn(expected);
 
         assertEquals(expected, service.inventoryForFacilities(List.of(first, second)));
-        verify(jdbc).queryForList(contains("facility_id in (?,?)"), argThat(args ->
-                args.length == 2 && args[0].equals(first) && args[1].equals(second)));
+        ArgumentCaptor<Object[]> arguments = ArgumentCaptor.forClass(Object[].class);
+        verify(jdbc).queryForList(contains("facility_id in (?,?)"), arguments.capture());
+        assertArrayEquals(new Object[] {first, second}, arguments.getValue());
     }
 
     @Test
