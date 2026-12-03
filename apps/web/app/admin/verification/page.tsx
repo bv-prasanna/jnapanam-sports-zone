@@ -7,9 +7,12 @@ export default function Verification(){
  const [filter,setFilter]=useState("PENDING");
  const [pending,setPending]=useState(0);
  const [error,setError]=useState("");
+ const [notice,setNotice]=useState("");
+ const [loading,setLoading]=useState(false);
  const [busy,setBusy]=useState("");
  const [section,setSection]=useState("documents");
  async function load(){
+  setLoading(true);
   try{
    const [docs,summary]=await Promise.all([
     api<DocumentRow[]>(`/api/v1/admin/verification/documents?status=${filter}`),
@@ -17,6 +20,7 @@ export default function Verification(){
    ]);
    setRows(docs);setPending(summary.pendingDocuments);setError("");
   }catch(e){setError(e instanceof Error?e.message:"Unable to load documents");}
+  finally{setLoading(false);}
  }
  useEffect(()=>{void load()},[filter]);
  async function review(id:string,status:"APPROVED"|"REJECTED"){
