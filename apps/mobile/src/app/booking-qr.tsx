@@ -47,7 +47,7 @@ export default function CustomerBookingQr(){
      <Text style={styles.booking}>{booking||'Booking check-in QR'}</Text>
      <Text style={styles.help}>Valid only for this booked slot, from 30 minutes before start until its end. One successful check-in invalidates reuse.</Text>
    </View>}
-   {!!error&&<Text style={styles.error} accessibilityRole="alert">{error}</Text>}
+   {!!error&&<Text style={styles.error} accessibilityRole="alert" accessibilityLiveRegion="assertive">{error}</Text>}
    <Pressable accessibilityRole="button" style={styles.outline} disabled={loading} onPress={()=>void load(true)}><Text style={styles.outlineText}>Refresh pass (after rescheduling)</Text></Pressable>
    <Pressable accessibilityRole="button" style={styles.button} onPress={()=>router.replace('/bookings')}><Text style={styles.white}>Back to My Bookings</Text></Pressable>
    <Text style={styles.subtitle}>Never share this QR screenshot with another person. If you cannot show it, the operator can verify your photo and document against the booking list.</Text>
