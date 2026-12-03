@@ -64,28 +64,54 @@ public class FrontDeskController {
                         + "where s.facility_id=? and s.slot_date=? and b.status in ('CONFIRMED','PENDING_PAYMENT')",
                 facilityId, date);
         int cancelled = 0;
+        int refundsInitiated = 0;
+        int refundsRequiringReview = 0;
+        int bookingsWithoutCapturedPayment = 0;
+        int notificationFailures = 0;
         for (Map<String, Object> booking : affected) {
             UUID bookingId = (UUID) booking.get("id");
             UUID customerId = (UUID) booking.get("user_id");
             try {
+                // Commit cancellation first. Refund gateway failures must never
+                // leave a customer with an active booking during a facility closure.
                 bookings.adminCancel(bookingId, reason);
-                try {
-                    payments.cancelBookingAndRefund(bookingId, reason);
-                } catch (Exception ignored) {
-                    // Cancellation is retained; payment/refund exceptions are surfaced by payment workflows.
-                }
-                notifications.notify(customerId, "FACILITY_CHANGE", "Facility closure affects your booking",
-                        reason + ". Your booking was cancelled; any eligible paid amount is being refunded. "
-                                + "You may select another available slot.");
                 cancelled++;
             } catch (Exception ignored) {
-                // Continue processing remaining bookings; the result reports partial completion.
+                continue;
+            }
+
+            boolean refundNeedsReview = false;
+            try {
+                var refund = payments.refundCancelledBooking(bookingId, reason);
+                if (refund == null) {
+                    bookingsWithoutCapturedPayment++;
+                } else {
+                    refundsInitiated++;
+                }
+            } catch (Exception ignored) {
+                // Preserve the cancellation and make the unresolved refund visible
+                // in the action result so operations can reconcile it.
+                refundsRequiringReview++;
+                refundNeedsReview = true;
+            }
+
+            try {
+                String message = refundNeedsReview
+                        ? reason + ". Your booking was cancelled. The payment refund needs operations review; please contact the venue if you need an update."
+                        : bookingsWithoutCapturedPayment > 0 && affected.size() == 1
+                                ? reason + ". Your booking was cancelled. No captured online payment was found for this booking."
+                                : reason + ". Your booking was cancelled. Any eligible captured payment refund has been initiated; processing time depends on the payment provider.";
+                notifications.notify(customerId, "FACILITY_CHANGE", "Facility closure affects your booking", message);
+            } catch (Exception ignored) {
+                notificationFailures++;
             }
         }
         jdbc.update("insert into facility_emergency_actions(id,facility_id,closure_date,reason,action,affected_bookings,created_by) "
                         + "values(?,?,?,?,?,?,?)",
                 UUID.randomUUID(), facilityId, date, reason, "CANCEL_NOTIFY", cancelled, actorId);
-        return Map.of("affectedBookings", affected.size(), "cancelledAndNotified", cancelled,
-                "date", date, "reason", reason);
+        return Map.of("affectedBookings", affected.size(), "cancelled", cancelled,
+                "refundsInitiated", refundsInitiated, "refundsRequiringReview", refundsRequiringReview,
+                "bookingsWithoutCapturedPayment", bookingsWithoutCapturedPayment,
+                "notificationFailures", notificationFailures, "date", date, "reason", reason);
     }
 }
