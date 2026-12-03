@@ -64,3 +64,60 @@ test('delivery checkout uses facility collection semantics and validates a six-d
  assert.match(shop,/replace\(\/\\D\/g,""\)\.slice\(0,6\)/);
  assert.match(shop,/if\(settings&&!settings\.deliveryEnabled\)setFulfilmentType\("PICKUP"\)/);
 });
+
+test('admin operator assignments announce save feedback and failures accessibly',async()=>{
+ const page=await source('app/admin/operator-assignments/page.tsx');
+ assert.match(page,/<div className=\{styles\.error\} role="alert">\{error\}<\/div>/);
+ assert.match(page,/<div className=\{styles\.success\} role="status" aria-live="polite">\{notice\}<\/div>/);
+});
+
+test('admin user management announces save and role updates accessibly',async()=>{
+ const page=await source('app/admin/users/page.tsx');
+ assert.match(page,/<div className=\{styles\.notice\} role="status" aria-live="polite">\{notice\}<\/div>/);
+ assert.match(page,/<div className=\{styles\.error\} role="alert">\{error\}<\/div>/);
+});
+
+test('shop counter announces payment, fulfilment and return outcomes accessibly',async()=>{
+ const page=await source('app/shop-counter/page.tsx');
+ assert.match(page,/<div className=\{styles\.error\} role="alert">\{error\}<\/div>/);
+ assert.match(page,/<div className=\{styles\.success\} role="status" aria-live="polite">\{notice\}<\/div>/);
+});
+
+test('account service form distinguishes successful save from validation or API errors',async()=>{
+ const page=await source('app/account-services/page.tsx');
+ assert.match(page,/role=\{messageRole\}/);
+ assert.match(page,/messageRole==="alert"\?"assertive":"polite"/);
+ assert.match(page,/setMessageRole\("alert"\)/);
+ assert.match(page,/setMessageRole\("status"\)/);
+});
+
+test('contact enquiry prevents duplicate submits and announces success and failure',async()=>{
+ const page=await source('app/contact/page.tsx');
+ assert.match(page,/disabled=\{sending\}/);
+ assert.match(page,/statusRole==="alert"\?"assertive":"polite"/);
+ assert.match(page,/setStatusRole\("alert"\)/);
+ assert.match(page,/Thank you\. Our team will contact you shortly\./);
+});
+
+test('front desk walk-in booking separates operational errors from success feedback',async()=>{
+ const page=await source('app/operations/front-desk/page.tsx');
+ assert.match(page,/role=\{msgRole\}/);
+ assert.match(page,/msgRole==="alert"\?"assertive":"polite"/);
+ assert.match(page,/setMsgRole\(.alert.\)/);
+ assert.match(page,/Walk-in booking created:/);
+});
+
+test('coach growth assessments announce failed saves as errors',async()=>{
+ const page=await source('app/admin/player-growth/page.tsx');
+ assert.match(page,/role=\{resultRole\}/);
+ assert.match(page,/resultRole==="alert"\?"assertive":"polite"/);
+ assert.match(page,/setResultRole\("alert"\)/);
+ assert.match(page,/Assessment saved\./);
+});
+
+test('forgot password prevents duplicate submissions and distinguishes result states',async()=>{
+ const page=await source('app/forgot-password/page.tsx');
+ assert.match(page,/disabled=\{busy\}/);
+ assert.match(page,/role="status" aria-live="polite"/);
+ assert.match(page,/role="alert"/);
+});

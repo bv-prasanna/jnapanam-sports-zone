@@ -46,3 +46,9 @@ test('shop pickup order remains unpaid and counter actions acknowledge only pers
  for(const key of ['orderSubmitted:','orderRefreshWarning:','saleRecorded:','orderStatusRecorded:'])
    assert.ok(en.includes(key)&&kn.includes(key),'Translated status '+key);
 });
+
+test('operator errors are announced assertively and success notices politely',async()=>{
+ const ops=await source('src/app/operations.tsx');
+ assert.match(ops,/accessibilityRole="alert" accessibilityLiveRegion="assertive"/);
+ assert.match(ops,/styles.notice} accessibilityLiveRegion="polite"/);
+});
