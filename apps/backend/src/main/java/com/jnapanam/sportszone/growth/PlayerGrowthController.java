@@ -103,6 +103,7 @@ public class PlayerGrowthController {
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','COACH')")
     public Map<String,Object> goal(@AuthenticationPrincipal Jwt jwt,@Valid @RequestBody GoalRequest req) {
+        requireCoachAssignment(jwt,req.playerId());
         UUID id=UUID.randomUUID();
         jdbc.update("""
           insert into player_growth_goals(id,player_id,sport_id,created_by,title,target_score,due_on)
