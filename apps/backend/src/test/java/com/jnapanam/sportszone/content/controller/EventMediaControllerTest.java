@@ -40,7 +40,7 @@ class EventMediaControllerTest {
     }
 
     @Test
-    void uploadIsRestrictedToAdministrators() {
+    void uploadIsRestrictedToAdministrators() throws Exception {
         PreAuthorize authorization = EventMediaController.class.getDeclaredMethod("upload",
                 org.springframework.web.multipart.MultipartFile.class).getAnnotation(PreAuthorize.class);
         assertNotNull(authorization);
