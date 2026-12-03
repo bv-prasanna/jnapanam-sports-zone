@@ -46,10 +46,13 @@ class CommerceAdminControllerTest {
         when(service.variant(productId, null)).thenReturn(variantId);
 
         assertEquals(HttpStatus.NO_CONTENT, controller.settings(null).getStatusCode());
-        assertEquals(categoryId, controller.category(null).getBody().get("id"));
-        assertEquals(HttpStatus.CREATED, controller.category(null).getStatusCode());
+        var createdCategory = controller.category(null);
+        assertEquals(categoryId, createdCategory.getBody().get("id"));
+        assertEquals(HttpStatus.CREATED, createdCategory.getStatusCode());
         assertEquals(HttpStatus.NO_CONTENT, controller.category(categoryId, null).getStatusCode());
-        assertEquals(productId, controller.product(null).getBody().get("id"));
+        var createdProduct = controller.product(null);
+        assertEquals(productId, createdProduct.getBody().get("id"));
+        assertEquals(HttpStatus.CREATED, createdProduct.getStatusCode());
         assertEquals(HttpStatus.NO_CONTENT, controller.product(productId, null).getStatusCode());
         assertEquals(variantId, controller.createVariant(productId, null).getBody().get("id"));
         assertEquals(HttpStatus.NO_CONTENT, controller.updateVariant(variantId, null).getStatusCode());
