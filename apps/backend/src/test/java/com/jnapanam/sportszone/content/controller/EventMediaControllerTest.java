@@ -92,6 +92,22 @@ class EventMediaControllerTest {
         assertThrows(NotFoundException.class, () -> controller.image(id));
     }
 
+    @Test
+    void imageReturnsStoredBytesWithDetectedTypeAndSafeCacheHeaders() {
+        var id = java.util.UUID.randomUUID();
+        byte[] bytes = new byte[] {(byte) 137, 80, 78, 71, 13, 10, 26, 10, 1};
+        when(jdbc.query(anyString(), any(org.springframework.jdbc.core.RowMapper.class), eq(id)))
+                .thenReturn(List.of(Map.of("content", bytes, "type", "image/png")));
+
+        var response = controller.image(id);
+
+        assertArrayEquals(bytes, response.getBody());
+        assertEquals(org.springframework.http.MediaType.IMAGE_PNG, response.getHeaders().getContentType());
+        assertEquals("nosniff", response.getHeaders().getFirst("X-Content-Type-Options"));
+        assertTrue(response.getHeaders().getCacheControl().contains("public"));
+        assertTrue(response.getHeaders().getCacheControl().contains("604800"));
+    }
+
     private void assertUpload(byte[] bytes, String expectedType) throws Exception {
         var file = new MockMultipartFile("file", "upload.bin", "application/octet-stream", bytes);
 
