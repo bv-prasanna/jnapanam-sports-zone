@@ -41,8 +41,8 @@ class EventMediaControllerTest {
 
     @Test
     void uploadIsRestrictedToAdministrators() {
-        PreAuthorize authorization = EventMediaController.class.getDeclaredMethods()[0]
-                .getAnnotation(PreAuthorize.class);
+        PreAuthorize authorization = EventMediaController.class.getDeclaredMethod("upload",
+                org.springframework.web.multipart.MultipartFile.class).getAnnotation(PreAuthorize.class);
         assertNotNull(authorization);
         assertEquals("hasAnyRole('SUPER_ADMIN','ADMIN')", authorization.value());
     }
