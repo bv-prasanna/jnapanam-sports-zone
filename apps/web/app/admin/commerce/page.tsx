@@ -35,7 +35,7 @@ export default function CommerceAdminPage(){
   const [stock,setStock]=useState({variantId:"",quantity:"",reason:"Stock count adjustment"});
   const [editingCategoryId,setEditingCategoryId]=useState<string|null>(null);
   const [editingProductId,setEditingProductId]=useState<string|null>(null);
-  const [message,setMessage]=useState(""); const [busy,setBusy]=useState(false);
+  const [message,setMessage]=useState(""); const [messageRole,setMessageRole]=useState<"status"|"alert">("status"); const [busy,setBusy]=useState(false);
   const isAdmin=!!user?.roles.some(r=>["SUPER_ADMIN","ADMIN"].includes(r));
   const isSuper=!!user?.roles.includes("SUPER_ADMIN");
 
@@ -51,15 +51,15 @@ export default function CommerceAdminPage(){
       setSettings(s);setCategories(c);setProducts(p);setOrders(o);
       setProduct(v=>({...v,categoryId:v.categoryId||c[0]?.id||""}));
       setVariant(v=>({...v,productId:v.productId||p[0]?.id||""}));
-    }catch(e){setMessage(errorText(e))}
+    }catch(e){setMessageRole("alert");setMessage(errorText(e))}
   },[isAdmin]);
   useEffect(()=>{void load()},[load]);
   if(!ready)return <main className={styles.page}>Checking access…</main>;
   if(!isAdmin)return <main className={styles.page}><h1>Access denied</h1><Link href="/dashboard">Return to dashboard</Link></main>;
 
   async function run(action:()=>Promise<unknown>,success:string){
-    try{setBusy(true);setMessage("");await action();setMessage(success);await load()}
-    catch(e){setMessage(errorText(e))}finally{setBusy(false)}
+    try{setBusy(true);setMessage("");await action();setMessageRole("status");setMessage(success);await load()}
+    catch(e){setMessageRole("alert");setMessage(errorText(e))}finally{setBusy(false)}
   }
   async function saveSettings(e:FormEvent){e.preventDefault();if(!settings)return;await run(
     ()=>api("/api/v1/admin/commerce/settings",{method:"PUT",body:JSON.stringify(settings)}),"Shop settings saved.")}
@@ -73,7 +73,7 @@ export default function CommerceAdminPage(){
   function editProduct(p:Product){setProduct({categoryId:p.categoryId,sku:p.sku,name:p.name,nameKn:p.nameKn||"",description:p.description||"",descriptionKn:p.descriptionKn||"",imageUrl:p.imageUrl||"",taxPercent:p.taxPercent,loyaltyMaxPercent:p.loyaltyMaxPercent==null?"":String(p.loyaltyMaxPercent),status:p.status});setEditingProductId(p.id);setTab("products");window.scrollTo({top:0,behavior:"smooth"})}
   async function toggleCategory(c:Category){await run(()=>api("/api/v1/admin/commerce/categories/"+c.id,{method:"PUT",body:JSON.stringify({code:c.code,name:c.name,nameKn:c.nameKn||null,description:c.description||null,imageUrl:c.imageUrl||null,displayOrder:c.displayOrder,loyaltyMaxPercent:c.loyaltyMaxPercent??null,status:c.status==="ACTIVE"?"INACTIVE":"ACTIVE"})}),c.status==="ACTIVE"?"Category deactivated.":"Category activated.")}
   async function toggleProduct(p:Product){await run(()=>api("/api/v1/admin/commerce/products/"+p.id,{method:"PUT",body:JSON.stringify({categoryId:p.categoryId,sku:p.sku,name:p.name,nameKn:p.nameKn||null,description:p.description||null,descriptionKn:p.descriptionKn||null,imageUrl:p.imageUrl||null,taxPercent:p.taxPercent,loyaltyMaxPercent:p.loyaltyMaxPercent??null,status:p.status==="ACTIVE"?"INACTIVE":"ACTIVE"})}),p.status==="ACTIVE"?"Product unpublished.":"Product published.")}
-  function uploadLogo(file?:File){if(!file)return;if(file.size>1500000){setMessage("Logo must be smaller than 1.5 MB.");return}const reader=new FileReader();reader.onload=()=>setSettings(s=>s?{...s,logoUrl:String(reader.result)}:s);reader.onerror=()=>setMessage("Unable to read logo image.");reader.readAsDataURL(file)}
+  function uploadLogo(file?:File){if(!file)return;if(file.size>1500000){setMessageRole("alert");setMessage("Logo must be smaller than 1.5 MB.");return}const reader=new FileReader();reader.onload=()=>setSettings(s=>s?{...s,logoUrl:String(reader.result)}:s);reader.onerror=()=>{setMessageRole("alert");setMessage("Unable to read logo image.")};reader.readAsDataURL(file)}
   async function addVariant(e:FormEvent){e.preventDefault();await run(
     ()=>api("/api/v1/admin/commerce/products/"+variant.productId+"/variants",{method:"POST",body:JSON.stringify({sku:variant.sku,label:variant.label,pricePaise:Math.round(Number(variant.price)*100),stockQuantity:Number(variant.stock),lowStockThreshold:Number(variant.lowStock),status:variant.status})}),
     "Variant and opening inventory added.")}
@@ -99,7 +99,7 @@ export default function CommerceAdminPage(){
   return <main className={styles.page}>
     <header className={styles.header}><div><span>ADMIN COMMERCE</span><h1>Shop management</h1><p>Branding, catalogue, pricing, inventory, loyalty and orders.</p></div></header>
     <nav className={styles.tabs} role="tablist" aria-label="Commerce sections">{(["branding","categories","products","import","inventory","orders"] as Tab[]).map(x=><button type="button" role="tab" aria-selected={tab===x} key={x} className={tab===x?styles.active:""} onClick={()=>setTab(x)}>{title(x)}</button>)}</nav>
-    {message&&<div className={styles.message}>{message}</div>}
+    {message&&<div className={styles.message} role={messageRole} aria-live={messageRole==="alert"?"assertive":"polite"}>{message}</div>}
 
     {tab==="branding"&&settings&&<form className={styles.form} onSubmit={saveSettings}>
       <Section title="Identity and content">

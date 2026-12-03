@@ -118,7 +118,7 @@ export default function ProfilePage(){
           <p className={styles.proofHint}>JPG, PNG or PDF (up to 2 MB). Private upload. PAN, Aadhaar and utility bills are not accepted.</p>
         </section>
         <div className={styles.roles}><small>Roles</small><div>{user.roles.map(role=><span key={role}>{role.replaceAll("_"," ")}</span>)}</div></div>
-        {error&&<div className={styles.error}>{error}</div>}{message&&<div className={styles.success}>{message}</div>}
+        {error&&<div className={styles.error} role="alert" aria-live="assertive">{error}</div>}{message&&<div className={styles.success} role="status" aria-live="polite">{message}</div>}
         <div className={styles.actions}><button type="submit" disabled={saving||uploading}>{saving?"Saving…":"Save Profile"}</button><Link href="/dashboard">Cancel</Link></div>
       </form>
     </section>

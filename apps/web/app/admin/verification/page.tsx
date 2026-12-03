@@ -7,9 +7,12 @@ export default function Verification(){
  const [filter,setFilter]=useState("PENDING");
  const [pending,setPending]=useState(0);
  const [error,setError]=useState("");
+ const [notice,setNotice]=useState("");
+ const [loading,setLoading]=useState(false);
  const [busy,setBusy]=useState("");
  const [section,setSection]=useState("documents");
  async function load(){
+  setLoading(true);
   try{
    const [docs,summary]=await Promise.all([
     api<DocumentRow[]>(`/api/v1/admin/verification/documents?status=${filter}`),
@@ -17,12 +20,13 @@ export default function Verification(){
    ]);
    setRows(docs);setPending(summary.pendingDocuments);setError("");
   }catch(e){setError(e instanceof Error?e.message:"Unable to load documents");}
+  finally{setLoading(false);}
  }
  useEffect(()=>{void load()},[filter]);
  async function review(id:string,status:"APPROVED"|"REJECTED"){
   let note="";
   if(status==="REJECTED"){const value=window.prompt("Enter the rejection reason");if(!value||value.trim().length<3)return;note=value.trim();}
-  try{setBusy(id);await api(`/api/v1/admin/verification/documents/${id}`,{method:"PATCH",body:JSON.stringify({status,note})});await load();}
+  try{setBusy(id);setError("");setNotice("");await api(`/api/v1/admin/verification/documents/${id}`,{method:"PATCH",body:JSON.stringify({status,note})});setNotice(`Document ${status.toLowerCase()} successfully.`);await load();}
   catch(e){setError(e instanceof Error?e.message:"Unable to update document");}finally{setBusy("");}
  }
  async function view(id:string){
@@ -36,8 +40,8 @@ export default function Verification(){
  <button type="button" role="tab" aria-selected={section==="documents"} onClick={()=>setSection("documents")}>Documents ({pending} pending)</button>
  <button type="button" role="tab" aria-selected={section==="users"} onClick={()=>setSection("users")}>User verification</button></div>
  {section==="users"?<section className="admin-card"><h2>User verification</h2><p>Review submitted identity documents under Documents. Separate user verification workflows are not available in this release.</p></section>:<section className="admin-card">
- <div className="admin-toolbar"><strong>Pending reviews: {pending}</strong><label>Show <select value={filter} onChange={e=>setFilter(e.target.value)}>{["PENDING","APPROVED","REJECTED","ALL"].map(s=><option key={s} value={s}>{s}</option>)}</select></label><button className="btn outline" onClick={()=>void load()}>Refresh</button></div>
- {error&&<div className="form-error" role="alert">{error}</div>}
- <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Customer</th><th>Email</th><th>Document</th><th>Uploaded</th><th>Status</th><th>Actions</th></tr></thead><tbody>{rows.map(d=><tr key={d.id}><td>{d.customer}</td><td>{d.email}</td><td>{d.type}</td><td>{new Date(d.uploadedAt).toLocaleString()}</td><td>{d.status}</td><td><button className="btn outline" onClick={()=>void view(d.id)}>View</button> {d.status==="PENDING"&&<><button className="btn outline" disabled={busy===d.id} onClick={()=>void review(d.id,"APPROVED")}>Approve</button> <button className="btn outline" disabled={busy===d.id} onClick={()=>void review(d.id,"REJECTED")}>Reject</button></>}</td></tr>)}</tbody></table>{rows.length===0&&<p className="empty-state">No documents match this filter.</p>}</div>
+ <div className="admin-toolbar"><strong>Pending reviews: {pending}</strong><label>Show <select value={filter} onChange={e=>setFilter(e.target.value)}>{["PENDING","APPROVED","REJECTED","ALL"].map(s=><option key={s} value={s}>{s}</option>)}</select></label><button className="btn outline" onClick={()=>void load()} disabled={loading}>{loading?"Refreshing…":"Refresh"}</button></div>
+ {error&&<div className="form-error" role="alert" aria-live="assertive">{error}</div>}{notice&&<div className="form-success" role="status" aria-live="polite">{notice}</div>}{loading&&<p role="status" aria-live="polite">Loading verification documents…</p>}
+ <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Customer</th><th>Email</th><th>Document</th><th>Uploaded</th><th>Status</th><th>Actions</th></tr></thead><tbody>{rows.map(d=><tr key={d.id}><td>{d.customer}</td><td>{d.email}</td><td>{d.type}</td><td>{new Date(d.uploadedAt).toLocaleString()}</td><td>{d.status}</td><td><button className="btn outline" onClick={()=>void view(d.id)}>View</button> {d.status==="PENDING"&&<><button className="btn outline" disabled={busy===d.id} onClick={()=>void review(d.id,"APPROVED")}>Approve</button> <button className="btn outline" disabled={busy===d.id} onClick={()=>void review(d.id,"REJECTED")}>Reject</button></>}</td></tr>)}</tbody></table>{!loading&&rows.length===0&&<p className="empty-state">No documents match this filter.</p>}</div>
  </section>}</main>;
 }
