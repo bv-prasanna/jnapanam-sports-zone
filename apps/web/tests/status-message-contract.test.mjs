@@ -103,7 +103,7 @@ test('front desk walk-in booking separates operational errors from success feedb
  const page=await source('app/operations/front-desk/page.tsx');
  assert.match(page,/role=\{msgRole\}/);
  assert.match(page,/msgRole==="alert"\?"assertive":"polite"/);
- assert.match(page,/setMsgRole\("alert"\)/);
+ assert.match(page,/setMsgRole\(.alert.\)/);
  assert.match(page,/Walk-in booking created:/);
 });
 
