@@ -7,6 +7,7 @@ import com.jnapanam.sportszone.booking.repository.BookingRepository;
 import com.jnapanam.sportszone.booking.repository.BookingSlotRepository;
 import com.jnapanam.sportszone.catalog.model.Facility;
 import com.jnapanam.sportszone.common.exception.ConflictException;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
@@ -14,6 +15,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.*;
 
@@ -88,5 +90,34 @@ class BookingRescheduleServiceTest {
         verify(oldSlot, never()).cancel(anyInt());
         verify(newSlot, never()).hold(anyInt());
         verifyNoInteractions(jdbc);
+    }
+
+    @Test
+    void allowsOnlyAnExactlyEqualReschedulePrice() {
+        assertEquals(0L, BookingRescheduleService.requireNoUnsettledPriceAdjustment(
+                new BigDecimal("125.00"), new BigDecimal("125.00")));
+        assertEquals(0L, BookingRescheduleService.requireNoUnsettledPriceAdjustment(
+                new BigDecimal("125.0"), new BigDecimal("125.00")));
+    }
+
+    @Test
+    void rejectsHigherTargetPriceUntilPaymentCollectionIsImplemented() {
+        assertThrows(ConflictException.class,
+                () -> BookingRescheduleService.requireNoUnsettledPriceAdjustment(
+                        new BigDecimal("125.00"), new BigDecimal("150.00")));
+    }
+
+    @Test
+    void rejectsLowerTargetPriceUntilRefundSettlementIsImplemented() {
+        assertThrows(ConflictException.class,
+                () -> BookingRescheduleService.requireNoUnsettledPriceAdjustment(
+                        new BigDecimal("150.00"), new BigDecimal("125.00")));
+    }
+
+    @Test
+    void rejectsAmountsThatCannotBeRepresentedExactlyInPaise() {
+        assertThrows(ConflictException.class,
+                () -> BookingRescheduleService.requireNoUnsettledPriceAdjustment(
+                        new BigDecimal("100.00"), new BigDecimal("100.001")));
     }
 }
