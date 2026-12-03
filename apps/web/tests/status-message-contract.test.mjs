@@ -121,3 +121,18 @@ test('forgot password prevents duplicate submissions and distinguishes result st
  assert.match(page,/role="status" aria-live="polite"/);
  assert.match(page,/role="alert"/);
 });
+
+test('admin commerce announces success politely and failures assertively',async()=>{
+ const page=await source('app/admin/commerce/page.tsx');
+ assert.match(page,/messageRole==="alert"\?"assertive":"polite"/);
+ assert.match(page,/role=\{messageRole\}/);
+ assert.match(page,/setMessageRole\("alert"\)/);
+ assert.match(page,/setMessageRole\("status"\)/);
+ assert.match(page,/Logo must be smaller than 1\.5 MB/);
+});
+
+test('profile save and upload outcomes use accessible status and alert roles',async()=>{
+ const page=await source('app/profile/page.tsx');
+ assert.match(page,/<div className=\{styles\.error\} role="alert" aria-live="assertive">\{error\}<\/div>/);
+ assert.match(page,/<div className=\{styles\.success\} role="status" aria-live="polite">\{message\}<\/div>/);
+});
