@@ -48,7 +48,7 @@ export default function RegisterScreen() {
           secureTextEntry={key==='password'||key==='confirmPassword'} style={styles.input}
           returnKeyType={key==='confirmPassword'?'done':'next'} />
       </View>)}
-      {otpSent&&<View><Text style={styles.label}>{t('auth.emailVerificationCode')}</Text><TextInput value={otp} onChangeText={setOtp} keyboardType="number-pad" maxLength={6} style={styles.input} placeholder={t('auth.sixDigitOtp')}/><Pressable accessibilityRole="button" disabled={busy} onPress={()=>{setOtpSent(false);setOtp('');setError('');}}><Text style={styles.changeEmail}>{t('auth.changeEmail')}</Text></Pressable></View>}{!!error&&<Text style={styles.error}>{error}</Text>}
+      {otpSent&&<View><Text style={styles.label}>{t('auth.emailVerificationCode')}</Text><TextInput value={otp} onChangeText={setOtp} keyboardType="number-pad" maxLength={6} style={styles.input} placeholder={t('auth.sixDigitOtp')}/><Pressable accessibilityRole="button" disabled={busy} onPress={()=>{setOtpSent(false);setOtp('');setError('');}}><Text style={styles.changeEmail}>{t('auth.changeEmail')}</Text></Pressable></View>}{!!error&&<Text style={styles.error} accessibilityRole="alert" accessibilityLiveRegion="assertive">{error}</Text>}
       <Pressable onPress={submit} disabled={busy} style={[styles.button,busy&&styles.disabled]}>{busy?<ActivityIndicator color="#fff"/>:<Text style={styles.buttonText}>{otpSent?t('auth.verifyAndCreateAccount'):t('auth.sendEmailOtp')}</Text>}</Pressable>
       <Pressable onPress={()=>router.replace('/login')}><Text style={styles.link}>{t('auth.haveAccount')}</Text></Pressable></View>
     </ScrollView>
