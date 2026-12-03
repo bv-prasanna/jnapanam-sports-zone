@@ -306,6 +306,26 @@ public class PaymentService {
         notificationService.refund(order.getUser().getId(), order.getReceiptNumber(), refund.getAmountPaise());
     }
 
+    /**
+     * Issues a refund for a booking that has already been cancelled by an
+     * operational workflow. Keeping cancellation and refund as separate
+     * transactions ensures a gateway failure cannot undo the facility closure.
+     * Returns null when no captured payment exists.
+     */
+    @Transactional(noRollbackFor = RefundGatewayUncertainException.class)
+    public RefundResponse refundCancelledBooking(UUID bookingId, String reason) {
+        Booking booking = bookings.findById(bookingId)
+                .orElseThrow(() -> new NotFoundException("Booking not found"));
+        if (booking.getStatus() != BookingStatus.CANCELLED)
+            throw new ConflictException("Booking must be cancelled before refunding");
+        Optional<PaymentOrder> order = orders.findFirstByPurposeAndReferenceIdAndStatusInOrderByCreatedAtDesc(
+                PaymentPurpose.BOOKING, bookingId,
+                List.of(PaymentStatus.PAID, PaymentStatus.PARTIALLY_REFUNDED));
+        if (order.isEmpty()) return null;
+        String safe = reason == null || reason.isBlank() ? "Facility closure refund" : reason.trim();
+        return refund(order.get().getId(), new RefundRequest(null, safe));
+    }
+
     @Transactional
     public BookingCancellationRefundResponse cancelBookingAndRefund(UUID bookingId, String reason) {
         String safe = reason == null || reason.isBlank() ? "Cancelled and refunded by operations" : reason.trim();
