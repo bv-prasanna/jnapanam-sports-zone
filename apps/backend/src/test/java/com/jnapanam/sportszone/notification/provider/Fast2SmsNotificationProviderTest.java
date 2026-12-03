@@ -45,9 +45,8 @@ class Fast2SmsNotificationProviderTest {
     }
 
     @Test
-    void normalizesIndianCountryPrefixBeforeRecipientValidation() {
-        // Invalid input must be rejected locally; this also guards against accidentally
-        // treating a country-prefixed number as a 12-digit destination.
+    void rejectsCountryPrefixedNumberWhenNationalNumberIsIncomplete() {
+        // A country prefix does not make an incomplete national number valid.
         assertThrows(IllegalArgumentException.class,
                 () -> provider("key").sendTo("+91 98765 4321", "hello"));
     }
