@@ -98,3 +98,26 @@ test('contact enquiry prevents duplicate submits and announces success and failu
  assert.match(page,/setStatusRole\("alert"\)/);
  assert.match(page,/Thank you\. Our team will contact you shortly\./);
 });
+
+test('front desk walk-in booking separates operational errors from success feedback',async()=>{
+ const page=await source('app/operations/front-desk/page.tsx');
+ assert.match(page,/role=\{msgRole\}/);
+ assert.match(page,/msgRole==="alert"\?"assertive":"polite"/);
+ assert.match(page,/setMsgRole\("alert"\)/);
+ assert.match(page,/Walk-in booking created:/);
+});
+
+test('coach growth assessments announce failed saves as errors',async()=>{
+ const page=await source('app/admin/player-growth/page.tsx');
+ assert.match(page,/role=\{resultRole\}/);
+ assert.match(page,/resultRole==="alert"\?"assertive":"polite"/);
+ assert.match(page,/setResultRole\("alert"\)/);
+ assert.match(page,/Assessment saved\./);
+});
+
+test('forgot password prevents duplicate submissions and distinguishes result states',async()=>{
+ const page=await source('app/forgot-password/page.tsx');
+ assert.match(page,/disabled=\{busy\}/);
+ assert.match(page,/role="status" aria-live="polite"/);
+ assert.match(page,/role="alert"/);
+});
