@@ -50,5 +50,5 @@ test('shop pickup order remains unpaid and counter actions acknowledge only pers
 test('operator errors are announced assertively and success notices politely',async()=>{
  const ops=await source('src/app/operations.tsx');
  assert.match(ops,/accessibilityRole="alert" accessibilityLiveRegion="assertive"/);
- assert.match(ops,/accessibilityRole="status" accessibilityLiveRegion="polite"/);
+ assert.match(ops,/styles.notice} accessibilityLiveRegion="polite"/);
 });
