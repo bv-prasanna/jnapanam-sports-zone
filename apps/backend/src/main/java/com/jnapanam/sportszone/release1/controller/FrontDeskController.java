@@ -81,10 +81,12 @@ public class FrontDeskController {
             }
 
             boolean refundNeedsReview = false;
+            boolean noCapturedPayment = false;
             try {
                 var refund = payments.refundCancelledBooking(bookingId, reason);
                 if (refund == null) {
                     bookingsWithoutCapturedPayment++;
+                    noCapturedPayment = true;
                 } else {
                     refundsInitiated++;
                 }
@@ -98,9 +100,9 @@ public class FrontDeskController {
             try {
                 String message = refundNeedsReview
                         ? reason + ". Your booking was cancelled. The payment refund needs operations review; please contact the venue if you need an update."
-                        : bookingsWithoutCapturedPayment > 0 && affected.size() == 1
-                                ? reason + ". Your booking was cancelled. No captured online payment was found for this booking."
-                                : reason + ". Your booking was cancelled. Any eligible captured payment refund has been initiated; processing time depends on the payment provider.";
+                        : noCapturedPayment
+                                ? reason + ". Your booking was cancelled. No captured payment was found for this booking."
+                                : reason + ". Your booking was cancelled. The eligible payment refund has been initiated; processing time depends on the payment provider.";
                 notifications.notify(customerId, "FACILITY_CHANGE", "Facility closure affects your booking", message);
             } catch (Exception ignored) {
                 notificationFailures++;
