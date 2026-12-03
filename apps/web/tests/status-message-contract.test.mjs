@@ -136,3 +136,28 @@ test('profile save and upload outcomes use accessible status and alert roles',as
  assert.match(page,/<div className=\{styles\.error\} role="alert" aria-live="assertive">\{error\}<\/div>/);
  assert.match(page,/<div className=\{styles\.success\} role="status" aria-live="polite">\{message\}<\/div>/);
 });
+
+test('admin booking explorer announces action results and errors accessibly',async()=>{
+ const page=await source('app/admin/bookings/page.tsx');
+ assert.match(page,/role="status" aria-live="polite">\{notice\}/);
+ assert.match(page,/role="alert" aria-live="assertive">\{error\}/);
+});
+
+test('operations check-in, check-out and no-show actions provide accessible outcomes',async()=>{
+ const page=await source('app/operations/page.tsx');
+ const css=await source('app/operations/operations.module.css');
+ assert.match(page,/role="status" aria-live="polite">\{notice\}/);
+ assert.match(page,/role="alert" aria-live="assertive">\{error\}/);
+ assert.match(page,/marked as no-show/);
+ assert.match(page,/checked out successfully/);
+ assert.match(page,/Customer checked in successfully:/);
+ assert.match(css,/\.notice\{/);
+});
+
+test('admin verification announces review success and loading state',async()=>{
+ const page=await source('app/admin/verification/page.tsx');
+ assert.match(page,/role="status" aria-live="polite">\{notice\}/);
+ assert.match(page,/role="alert" aria-live="assertive">\{error\}/);
+ assert.match(page,/Loading verification documents/);
+ assert.match(page,/disabled=\{loading\}/);
+});
