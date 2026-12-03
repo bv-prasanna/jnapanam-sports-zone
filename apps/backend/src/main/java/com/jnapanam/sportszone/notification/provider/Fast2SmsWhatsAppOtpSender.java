@@ -32,7 +32,7 @@ public class Fast2SmsWhatsAppOtpSender {
         if (!phoneId.matches("[0-9]+") || !SAFE_ID.matcher(template).matches()
                 || !SAFE_ID.matcher(language).matches() || !SAFE_VERSION.matcher(version).matches())
             throw new IllegalStateException("Invalid WhatsApp OTP template or sender configuration");
-        if (!mobile.matches("[0-9]{10}") || !otp.matches("[0-9]{6}"))
+        if (mobile == null || otp == null || !mobile.matches("[0-9]{10}") || !otp.matches("[0-9]{6}"))
             throw new IllegalArgumentException("Invalid mobile or OTP");
         Map<String,Object> parameter = Map.of("type","text","text",otp);
         Map<String,Object> body = Map.of(
