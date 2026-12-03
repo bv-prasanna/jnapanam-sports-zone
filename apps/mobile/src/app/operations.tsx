@@ -244,7 +244,7 @@ export default function OperationsScreen() {
     <View style={styles.search}><MaterialCommunityIcons name="magnify" size={22} color={BrandColors.textSecondary} />
       <TextInput value={query} onChangeText={setQuery} placeholder={t("mobileOperations.search")} style={styles.searchInput} /></View>
     {!!error && <Text style={styles.error} accessibilityRole="alert" accessibilityLiveRegion="assertive">{error}</Text>}
-    {!!notice && <Text style={styles.notice} accessibilityRole="status" accessibilityLiveRegion="polite">{notice}</Text>}
+    {!!notice && <Text style={styles.notice} accessibilityLiveRegion="polite">{notice}</Text>}
     <Text style={styles.count}>{t("mobileOperations.bookingCount",{count:visible.length})}</Text>
     {loading ? <ActivityIndicator color={BrandColors.accent} /> : visible.length === 0 ? <Text style={styles.empty}>{query ? t("mobileOperations.noMatching") : t("mobileOperations.noActive")}</Text> : visible.map((booking) => {
       const state = queueState(booking);
