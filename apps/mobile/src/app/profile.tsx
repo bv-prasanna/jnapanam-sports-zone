@@ -154,8 +154,8 @@ export default function ProfileScreen(){
      {field("state",t("mobileProfile.state"),"default",100)}
      {field("postalCode",t("mobileProfile.pin"),"numeric",12)}
      {field("profilePhotoUrl",t("mobileProfile.photo"),"default",500)}
-     {!!error&&<Text style={styles.error} accessibilityRole="alert">{error}</Text>}
-     {!!feedback&&<Text style={styles.success} accessibilityRole="alert">{feedback}</Text>}
+     {!!error&&<Text style={styles.error} accessibilityRole="alert" accessibilityLiveRegion="assertive">{error}</Text>}
+     {!!feedback&&<Text style={styles.success} accessibilityLiveRegion="polite">{feedback}</Text>}
      <Pressable accessibilityRole="button" style={[styles.primary,saving&&styles.disabled]} disabled={saving} onPress={()=>void save()}>
        <Text style={styles.primaryText}>{saving?t('mobileProfile.saving'):t('mobileProfile.update')}</Text>
      </Pressable>
@@ -194,7 +194,7 @@ export default function ProfileScreen(){
        <TextInput style={styles.input} secureTextEntry autoComplete="new-password" value={newPassword} onChangeText={setNewPassword} editable={!changingPassword}/>
        <Text style={styles.label}>{t('mobileProfile.confirmPassword')}</Text>
        <TextInput style={styles.input} secureTextEntry autoComplete="new-password" value={confirmPassword} onChangeText={setConfirmPassword} editable={!changingPassword}/>
-       {!!passwordError&&<Text style={styles.error}>{passwordError}</Text>}
+       {!!passwordError&&<Text style={styles.error} accessibilityRole="alert" accessibilityLiveRegion="assertive">{passwordError}</Text>}
        <Pressable style={[styles.primary,changingPassword&&styles.disabled]} disabled={changingPassword} onPress={()=>void changePassword()}>
          <Text style={styles.primaryText}>{t('mobileProfile.changePassword')}</Text>
        </Pressable>

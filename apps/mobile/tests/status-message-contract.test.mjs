@@ -52,3 +52,19 @@ test('operator errors are announced assertively and success notices politely',as
  assert.match(ops,/accessibilityRole="alert" accessibilityLiveRegion="assertive"/);
  assert.match(ops,/styles.notice} accessibilityLiveRegion="polite"/);
 });
+
+test('mobile transactional screens announce errors assertively',async()=>{
+ for(const screen of ['bookings','login','shop','shop-counter','subscriptions','growth','memberships','notifications','profile','billing','booking-qr','register','scan-checkin','tournaments','training']){
+  const page=await source('src/app/'+screen+'.tsx');
+  assert.match(page,/accessibilityRole="alert" accessibilityLiveRegion="assertive"/,screen+' error announcement');
+ }
+});
+
+test('mobile booking, membership, billing, tournament, training and profile successes are announced politely',async()=>{
+ for(const screen of ['bookings','memberships','profile','billing','tournaments','training']){
+  const page=await source('src/app/'+screen+'.tsx');
+  assert.match(page,/accessibilityLiveRegion="polite"/,screen+' success announcement');
+ }
+ const profile=await source('src/app/profile.tsx');
+ assert.doesNotMatch(profile,/styles\.success[^>]*accessibilityRole="alert"/);
+});

@@ -31,8 +31,8 @@ export default function BillingScreen(){
  return <ScreenShell title={t("mobileBilling.title")}>
  <ScrollView contentContainerStyle={{paddingBottom:40}}>
  {busy&&<ActivityIndicator color={BrandColors.primary}/>}
- {error?<Text accessibilityRole="alert" style={styles.error}>{error}</Text>:null}
- {success?<Text style={styles.success}>{success}</Text>:null}
+ {error?<Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={styles.error}>{error}</Text>:null}
+ {success?<Text style={styles.success} accessibilityLiveRegion="polite">{success}</Text>:null}
  <View style={styles.card}><Text style={styles.heading}>{t("mobileBilling.details")}</Text><Text style={styles.note}>{t("mobileBilling.future")}</Text>
  <Text style={styles.label}>{t("mobileBilling.address")}</Text><TextInput multiline numberOfLines={3} style={styles.input} placeholder={t("mobileBilling.addressPlaceholder")} value={profile.recipientAddress} onChangeText={v=>setProfile(p=>({...p,recipientAddress:v}))}/>
  <Text style={styles.label}>{t("mobileBilling.state")}</Text><View style={styles.row}>{states.map(([code,name])=><Pressable key={code} accessibilityRole="radio" accessibilityState={{checked:profile.stateCode===code}} style={[styles.choice,profile.stateCode===code&&styles.selected]} onPress={()=>setProfile(p=>({...p,stateCode:code}))}><Text style={styles.choiceText}>{name}</Text></Pressable>)}</View>
