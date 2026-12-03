@@ -45,3 +45,12 @@ test('booking history displays independent booking and payment status',async()=>
  assert.match(bookings,/prettyStatus\(String\(row\.paymentStatus\|\|""\)\)/);
  assert.match(bookings,/row\.paymentStatus==="UNPAID"/);
 });
+
+test('portal success and informational feedback use polite status semantics while failures remain alerts',async()=>{
+ const page=await source('app/dashboard/page.tsx');
+ assert.match(page,/function feedbackRole\(message:string\):"alert"\|"status"/);
+ assert.match(page,/feedbackClass\(message\)==="form-note error"\?"alert":"status"/);
+ assert.match(page,/role=\{feedbackRole\(message\)\}/);
+ assert.match(page,/role=\{feedbackRole\(paymentMessage\)\}/);
+ assert.doesNotMatch(page,/feedbackClass\((?:message|paymentMessage)\) role="alert"/);
+});
