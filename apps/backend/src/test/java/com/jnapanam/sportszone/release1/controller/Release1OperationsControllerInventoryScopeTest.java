@@ -88,4 +88,4 @@ class Release1OperationsControllerInventoryScopeTest {
                         "scoreFor", 2, "scoreAgainst", 0)));
         verifyNoInteractions(service);
     }
-}\n
+}
