@@ -60,7 +60,7 @@ export default function ScanCheckIn(){
    {!scanned&&permission?.granted&&!busy&&<CameraView style={styles.camera} facing="back"
      barcodeScannerSettings={{barcodeTypes:['qr']}} onBarcodeScanned={({data})=>void onScan(data)}/>}
    {busy&&<ActivityIndicator color={BrandColors.accent} size="large"/>}
-   {!!error&&<><Text style={styles.error} accessibilityRole="alert">{error}</Text>
+   {!!error&&<><Text style={styles.error} accessibilityRole="alert" accessibilityLiveRegion="assertive">{error}</Text>
      <Pressable style={styles.outline} onPress={retry}><Text style={styles.outlineText}>Try scanning again</Text></Pressable></>}
    {done?<View style={styles.result}>
      <MaterialCommunityIcons name="check-circle" color="#146C43" size={64}/>
@@ -75,10 +75,10 @@ export default function ScanCheckIn(){
      <Text style={styles.note}>{booking.sportName} · {booking.facilityName}</Text>
      <Text style={styles.note}>{booking.date} · {booking.startTime.slice(0,5)}–{booking.endTime.slice(0,5)}</Text>
      <Text style={styles.paid}>✓ Payment: {booking.paymentStatus}</Text>
-     {booking.profilePhotoUrl?<Image source={{uri:booking.profilePhotoUrl}} style={styles.photo}/>:<Text style={styles.error}>Photo missing. Use the manual identity verification flow.</Text>}
+     {booking.profilePhotoUrl?<Image source={{uri:booking.profilePhotoUrl}} style={styles.photo}/>:<Text style={styles.error} accessibilityRole="alert" accessibilityLiveRegion="assertive">Photo missing. Use the manual identity verification flow.</Text>}
      <Text style={styles.note}>Uploaded document: {identity?.documentType||'Missing'} · {identity?.documentStatus||'Not reviewed'}</Text>
      {documentPreview&&<Image source={{uri:documentPreview}} resizeMode="contain" style={styles.documentPreview} accessibilityLabel="Private preview of uploaded identity document"/>}
-     {!documentPreview&&<Text style={styles.error}>Document preview unavailable. Use the manual web console for verification.</Text>}
+     {!documentPreview&&<Text style={styles.error} accessibilityRole="alert" accessibilityLiveRegion="assertive">Document preview unavailable. Use the manual web console for verification.</Text>}
      <Pressable onPress={()=>setVerified(value=>!value)} style={styles.check}>
        <MaterialCommunityIcons name={verified?'checkbox-marked':'checkbox-blank-outline'} size={25} color={BrandColors.primary}/>
        <Text style={styles.checkLabel}>I matched the customer against the booking and their photo/document.</Text>
