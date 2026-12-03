@@ -26,7 +26,7 @@ export default function Verification(){
  async function review(id:string,status:"APPROVED"|"REJECTED"){
   let note="";
   if(status==="REJECTED"){const value=window.prompt("Enter the rejection reason");if(!value||value.trim().length<3)return;note=value.trim();}
-  try{setBusy(id);await api(`/api/v1/admin/verification/documents/${id}`,{method:"PATCH",body:JSON.stringify({status,note})});await load();}
+  try{setBusy(id);setError("");setNotice("");await api(`/api/v1/admin/verification/documents/${id}`,{method:"PATCH",body:JSON.stringify({status,note})});setNotice(`Document ${status.toLowerCase()} successfully.`);await load();}
   catch(e){setError(e instanceof Error?e.message:"Unable to update document");}finally{setBusy("");}
  }
  async function view(id:string){
