@@ -27,7 +27,9 @@ class Fast2SmsWhatsAppOtpSenderTest {
     @Test
     void rejectsInvalidMobileAndOtpBeforeNetworkCall() {
         var sender = new Fast2SmsWhatsAppOtpSender("key", "12345", "otp_template", "en_US", "v26.0");
+        assertThrows(IllegalArgumentException.class, () -> sender.send(null, "123456"));
         assertThrows(IllegalArgumentException.class, () -> sender.send("987654321", "123456"));
+        assertThrows(IllegalArgumentException.class, () -> sender.send("9876543210", null));
         assertThrows(IllegalArgumentException.class, () -> sender.send("9876543210", "12345"));
     }
 }
