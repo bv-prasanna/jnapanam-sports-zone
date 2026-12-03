@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/v1/admin")
-@PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN','OPERATIONS')")
+@PreAuthorize("hasAnyRole('SUPER_ADMIN','ADMIN')")
 public class AdminReportingController {
     private final AdminReportingService service;
     public AdminReportingController(AdminReportingService service){this.service=service;}
