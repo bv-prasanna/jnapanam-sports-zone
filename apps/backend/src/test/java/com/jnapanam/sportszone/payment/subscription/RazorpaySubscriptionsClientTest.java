@@ -66,14 +66,15 @@ class RazorpaySubscriptionsClientTest {
 
     @Test
     void planCreationUsesAuthenticatedHttpsPostAndReturnsProviderId() throws Exception {
-        when(http.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class)))
-                .thenReturn(response(200, "{\"id\":\"plan_123\"}"));
+        HttpResponse<String> providerResponse = response(200, "{\"id\":\"plan_123\"}");
+        when(http.send(any(HttpRequest.class), org.mockito.ArgumentMatchers.<HttpResponse.BodyHandler<String>>any()))
+                .thenReturn(providerResponse);
         var client = client("razorpay", "key_id", "secret");
 
         assertEquals("plan_123", client.plan("Monthly membership", 50000, "monthly", 1));
 
         ArgumentCaptor<HttpRequest> request = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(http).send(request.capture(), any(HttpResponse.BodyHandler.class));
+        verify(http).send(request.capture(), org.mockito.ArgumentMatchers.<HttpResponse.BodyHandler<String>>any());
         assertEquals(URI.create("https://api.razorpay.com/v1/plans"), request.getValue().uri());
         assertEquals("POST", request.getValue().method());
         assertTrue(request.getValue().headers().firstValue("Authorization").orElseThrow()
@@ -84,15 +85,17 @@ class RazorpaySubscriptionsClientTest {
 
     @Test
     void subscriptionCreationAndCancellationUseProviderEndpoints() throws Exception {
-        when(http.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class)))
-                .thenReturn(response(200, "{\"id\":\"sub_123\"}"), response(200, "{}"));
+        HttpResponse<String> createdResponse = response(200, "{\"id\":\"sub_123\"}");
+        HttpResponse<String> cancelledResponse = response(200, "{}");
+        when(http.send(any(HttpRequest.class), org.mockito.ArgumentMatchers.<HttpResponse.BodyHandler<String>>any()))
+                .thenReturn(createdResponse, cancelledResponse);
         var client = client("razorpay", "key_id", "secret");
 
         assertEquals("sub_123", client.subscription("plan_123", 12, "membership-1"));
         client.cancel("sub_123");
 
         ArgumentCaptor<HttpRequest> requests = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(http, times(2)).send(requests.capture(), any(HttpResponse.BodyHandler.class));
+        verify(http, times(2)).send(requests.capture(), org.mockito.ArgumentMatchers.<HttpResponse.BodyHandler<String>>any());
         assertEquals("/v1/subscriptions", requests.getAllValues().get(0).uri().getPath());
         assertEquals("/v1/subscriptions/sub_123/cancel", requests.getAllValues().get(1).uri().getPath());
         assertEquals("POST", requests.getAllValues().get(0).method());
@@ -101,23 +104,25 @@ class RazorpaySubscriptionsClientTest {
 
     @Test
     void subscriptionDetailsUsesGetAndParsesProviderJson() throws Exception {
-        when(http.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class)))
-                .thenReturn(response(200, "{\"id\":\"sub_123\",\"status\":\"active\"}"));
+        HttpResponse<String> providerResponse = response(200, "{\"id\":\"sub_123\",\"status\":\"active\"}");
+        when(http.send(any(HttpRequest.class), org.mockito.ArgumentMatchers.<HttpResponse.BodyHandler<String>>any()))
+                .thenReturn(providerResponse);
 
         var details = client("razorpay", "key_id", "secret").subscriptionDetails("sub_123");
 
         assertEquals("sub_123", details.path("id").asText());
         assertEquals("active", details.path("status").asText());
         ArgumentCaptor<HttpRequest> request = ArgumentCaptor.forClass(HttpRequest.class);
-        verify(http).send(request.capture(), any(HttpResponse.BodyHandler.class));
+        verify(http).send(request.capture(), org.mockito.ArgumentMatchers.<HttpResponse.BodyHandler<String>>any());
         assertEquals("GET", request.getValue().method());
         assertEquals("/v1/subscriptions/sub_123", request.getValue().uri().getPath());
     }
 
     @Test
     void providerRejectionMapsToSafeConflictWithoutLeakingResponseBody() throws Exception {
-        when(http.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class)))
-                .thenReturn(response(401, "{\"error\":\"secret details\"}"));
+        HttpResponse<String> providerResponse = response(401, "{\"error\":\"secret details\"}");
+        when(http.send(any(HttpRequest.class), org.mockito.ArgumentMatchers.<HttpResponse.BodyHandler<String>>any()))
+                .thenReturn(providerResponse);
 
         var error = assertThrows(ConflictException.class,
                 () -> client("razorpay", "key_id", "secret").plan("Monthly", 50000, "monthly", 1));
@@ -128,7 +133,7 @@ class RazorpaySubscriptionsClientTest {
 
     @Test
     void transportFailureMapsToRetryableProviderUnavailableConflict() throws Exception {
-        when(http.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class)))
+        when(http.send(any(HttpRequest.class), org.mockito.ArgumentMatchers.<HttpResponse.BodyHandler<String>>any()))
                 .thenThrow(new IOException("private transport details"));
 
         var error = assertThrows(ConflictException.class,
