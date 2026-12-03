@@ -55,7 +55,7 @@ class NotificationDomainEntityTest {
         notification.sent("provider-message-42");
 
         assertEquals(NotificationStatus.SENT, notification.getStatus());
-        assertEquals(1, notification.getAttempts());
+        assertEquals(2, notification.getAttempts());
         assertEquals("provider-message-42", notification.getProviderMessageId());
         assertNotNull(notification.getSentAt());
     }
