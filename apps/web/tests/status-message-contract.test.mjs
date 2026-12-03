@@ -64,3 +64,21 @@ test('delivery checkout uses facility collection semantics and validates a six-d
  assert.match(shop,/replace\(\/\\D\/g,""\)\.slice\(0,6\)/);
  assert.match(shop,/if\(settings&&!settings\.deliveryEnabled\)setFulfilmentType\("PICKUP"\)/);
 });
+
+test('admin operator assignments announce save feedback and failures accessibly',async()=>{
+ const page=await source('app/admin/operator-assignments/page.tsx');
+ assert.match(page,/<div className=\{styles\.error\} role="alert">\{error\}<\/div>/);
+ assert.match(page,/<div className=\{styles\.success\} role="status" aria-live="polite">\{notice\}<\/div>/);
+});
+
+test('admin user management announces save and role updates accessibly',async()=>{
+ const page=await source('app/admin/users/page.tsx');
+ assert.match(page,/<div className=\{styles\.notice\} role="status" aria-live="polite">\{notice\}<\/div>/);
+ assert.match(page,/<div className=\{styles\.error\} role="alert">\{error\}<\/div>/);
+});
+
+test('shop counter announces payment, fulfilment and return outcomes accessibly',async()=>{
+ const page=await source('app/shop-counter/page.tsx');
+ assert.match(page,/<div className=\{styles\.error\} role="alert">\{error\}<\/div>/);
+ assert.match(page,/<div className=\{styles\.success\} role="status" aria-live="polite">\{notice\}<\/div>/);
+});
