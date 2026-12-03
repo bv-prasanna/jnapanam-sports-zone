@@ -45,7 +45,7 @@ class RecurringSubscriptionServiceTest {
         assertEquals(rows, service(true).offerings(true));
         assertEquals(rows, service(true).offerings(false));
 
-        verify(db).queryForList(contains("order by title"));
+        verify(db, times(2)).queryForList(contains("order by title"));
         verify(db).queryForList(contains("where enabled=true"));
     }
 
