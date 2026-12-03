@@ -82,3 +82,19 @@ test('shop counter announces payment, fulfilment and return outcomes accessibly'
  assert.match(page,/<div className=\{styles\.error\} role="alert">\{error\}<\/div>/);
  assert.match(page,/<div className=\{styles\.success\} role="status" aria-live="polite">\{notice\}<\/div>/);
 });
+
+test('account service form distinguishes successful save from validation or API errors',async()=>{
+ const page=await source('app/account-services/page.tsx');
+ assert.match(page,/role=\{messageRole\}/);
+ assert.match(page,/messageRole==="alert"\?"assertive":"polite"/);
+ assert.match(page,/setMessageRole\("alert"\)/);
+ assert.match(page,/setMessageRole\("status"\)/);
+});
+
+test('contact enquiry prevents duplicate submits and announces success and failure',async()=>{
+ const page=await source('app/contact/page.tsx');
+ assert.match(page,/disabled=\{sending\}/);
+ assert.match(page,/statusRole==="alert"\?"assertive":"polite"/);
+ assert.match(page,/setStatusRole\("alert"\)/);
+ assert.match(page,/Thank you\. Our team will contact you shortly\./);
+});
