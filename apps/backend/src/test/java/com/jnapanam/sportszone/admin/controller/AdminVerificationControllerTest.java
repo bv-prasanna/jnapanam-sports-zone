@@ -148,6 +148,6 @@ class AdminVerificationControllerTest {
     }
 
     private static Jwt reviewerWithoutSubject() {
-        return Jwt.withTokenValue("test-token").header("alg", "none").build();
+        return Jwt.withTokenValue("test-token").header("alg", "none").claim("iss", "jnapanam-test").build();
     }
 }
