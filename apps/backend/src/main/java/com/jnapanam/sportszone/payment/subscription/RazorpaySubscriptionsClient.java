@@ -11,14 +11,21 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Base64;
 import org.springframework.stereotype.Component;
+import org.springframework.beans.factory.annotation.Autowired;
 
 /** Server-only Razorpay Subscriptions API. Never expose secret keys to a browser. */
 @Component
 public class RazorpaySubscriptionsClient {
  private final PaymentProperties config;
  private final ObjectMapper json;
- private final HttpClient http=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(7)).build();
- public RazorpaySubscriptionsClient(PaymentProperties config,ObjectMapper json){this.config=config;this.json=json;}
+ private final HttpClient http;
+ @Autowired
+ public RazorpaySubscriptionsClient(PaymentProperties config,ObjectMapper json){
+   this(config,json,HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(7)).build());
+ }
+ RazorpaySubscriptionsClient(PaymentProperties config,ObjectMapper json,HttpClient http){
+   this.config=config;this.json=json;this.http=http;
+ }
  public boolean configured(){return "razorpay".equalsIgnoreCase(config.provider())&&config.keyId()!=null
    &&!config.keyId().isBlank()&&config.keySecret()!=null&&!config.keySecret().isBlank();}
  public String key(){return config.keyId();}
