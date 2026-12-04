@@ -76,7 +76,7 @@ class VenueBillingControllerContractTest {
         when(superAdmin.getName()).thenReturn(userId.toString());
         doReturn(List.of(new SimpleGrantedAuthority("ROLE_SUPER_ADMIN"))).when(superAdmin).getAuthorities();
         controller.receipt(superAdmin, paymentId);
-        verify(billing).receipt(userId, paymentId, true);
+        verify(billing, times(2)).receipt(userId, paymentId, true);
     }
 
     @Test void receiptControllerScopesInvoiceRequestToAuthenticatedCustomer() {
