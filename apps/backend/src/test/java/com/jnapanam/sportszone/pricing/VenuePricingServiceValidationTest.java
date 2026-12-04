@@ -85,7 +85,7 @@ class VenuePricingServiceValidationTest {
 
     @Test void overlappingActiveTaxRuleIsRejectedButDisjointRangesCanBeSaved() {
         UUID existingId = UUID.randomUUID();
-        when(jdbc.queryForList(contains("from venue_tax_rules"), org.mockito.ArgumentMatchers.aryEq(new Object[]{"SITE", null}))).thenReturn(List.of(Map.of(
+        when(jdbc.queryForList(contains("from venue_tax_rules"), org.mockito.AdditionalMatchers.aryEq(new Object[]{"SITE", null}))).thenReturn(List.of(Map.of(
                 "id", existingId.toString(),
                 "effective_from", Date.valueOf("2026-12-01"),
                 "effective_to", Date.valueOf("2026-12-31"))));
@@ -93,7 +93,7 @@ class VenuePricingServiceValidationTest {
                 VenuePriceCalculator.Scope.SITE, null, new BigDecimal("18"),
                 LocalDate.of(2026, 12, 15), LocalDate.of(2027, 1, 15))));
 
-        when(jdbc.queryForList(contains("from venue_tax_rules"), org.mockito.ArgumentMatchers.aryEq(new Object[]{"SITE", null}))).thenReturn(List.of());
+        when(jdbc.queryForList(contains("from venue_tax_rules"), org.mockito.AdditionalMatchers.aryEq(new Object[]{"SITE", null}))).thenReturn(List.of());
         assertDoesNotThrow(() -> service.saveTax(null, tax(
                 VenuePriceCalculator.Scope.SITE, null, new BigDecimal("18"),
                 LocalDate.of(2027, 1, 1), LocalDate.of(2027, 3, 31))));
@@ -105,7 +105,7 @@ class VenuePricingServiceValidationTest {
         assertThrows(NotFoundException.class, () -> service.savePrice(missing, price(
                 VenuePriceCalculator.Scope.SITE, null, VenuePriceCalculator.Adjustment.ADD_AMOUNT,
                 BigDecimal.ONE, null, null, null, null)));
-        when(jdbc.queryForList(contains("from venue_tax_rules"), org.mockito.ArgumentMatchers.aryEq(new Object[]{"SITE", null}))).thenReturn(List.of());
+        when(jdbc.queryForList(contains("from venue_tax_rules"), org.mockito.AdditionalMatchers.aryEq(new Object[]{"SITE", null}))).thenReturn(List.of());
         assertThrows(NotFoundException.class, () -> service.saveTax(missing, tax(
                 VenuePriceCalculator.Scope.SITE, null, new BigDecimal("18"), null, null)));
     }
