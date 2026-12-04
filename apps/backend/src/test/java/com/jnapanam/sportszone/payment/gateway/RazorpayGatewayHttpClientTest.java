@@ -96,7 +96,7 @@ class RazorpayGatewayHttpClientTest {
         respond(200, "{\"order_id\":\"order_abc123\",\"amount\":15000,\"currency\":\"INR\",\"status\":\"captured\",\"captured\":true}");
         PaymentGateway.CapturedPayment captured = gateway.fetchPayment("pay_abc123");
         assertEquals("order_abc123", captured.orderId());
-        assertEquals(15000, captured.amount());
+        assertEquals(15000, captured.amountPaise());
         assertEquals("INR", captured.currency());
         assertTrue(captured.captured());
         ArgumentCaptor<HttpRequest> request = ArgumentCaptor.forClass(HttpRequest.class);
