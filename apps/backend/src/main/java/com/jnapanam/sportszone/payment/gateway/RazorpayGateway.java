@@ -1,13 +1,14 @@
 package com.jnapanam.sportszone.payment.gateway;
 import com.fasterxml.jackson.databind.*;import com.fasterxml.jackson.databind.node.ObjectNode;import com.jnapanam.sportszone.common.exception.BadRequestException;import com.jnapanam.sportszone.payment.config.PaymentProperties;
 import java.net.URI;import java.net.http.*;import java.nio.charset.StandardCharsets;import java.time.Duration;import java.util.Base64;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;import org.springframework.stereotype.Component;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;import org.springframework.stereotype.Component;import org.springframework.beans.factory.annotation.Autowired;
 import org.slf4j.Logger;import org.slf4j.LoggerFactory;
 @Component @ConditionalOnProperty(name="app.payment.provider",havingValue="razorpay")
 public class RazorpayGateway implements PaymentGateway{
  private static final Logger LOG=LoggerFactory.getLogger(RazorpayGateway.class);
- private final PaymentProperties p;private final ObjectMapper json;private final HttpClient http=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
- public RazorpayGateway(PaymentProperties p,ObjectMapper json){this.p=p;this.json=json;if(blank(p.keyId())||blank(p.keySecret())||blank(p.webhookSecret()))throw new IllegalStateException("Razorpay keys and webhook secret are required");}
+ private final PaymentProperties p;private final ObjectMapper json;private final HttpClient http;
+ @Autowired public RazorpayGateway(PaymentProperties p,ObjectMapper json){this(p,json,HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build());}
+ RazorpayGateway(PaymentProperties p,ObjectMapper json,HttpClient http){this.p=p;this.json=json;this.http=http;if(blank(p.keyId())||blank(p.keySecret())||blank(p.webhookSecret()))throw new IllegalStateException("Razorpay keys and webhook secret are required");}
  public Order createOrder(String receipt,long amount,String currency){
   validateOrderAmount(amount);
   ObjectNode n=json.createObjectNode().put("amount",amount).put("currency",currency).put("receipt",receipt);
