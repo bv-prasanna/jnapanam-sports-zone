@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Base64;
 import org.springframework.stereotype.Component;
+import org.springframework.beans.factory.annotation.Autowired;
 
 /** Server-only Razorpay Subscriptions API. Never expose secret keys to a browser. */
 @Component
@@ -18,6 +19,7 @@ public class RazorpaySubscriptionsClient {
  private final PaymentProperties config;
  private final ObjectMapper json;
  private final HttpClient http;
+ @Autowired
  public RazorpaySubscriptionsClient(PaymentProperties config,ObjectMapper json){
    this(config,json,HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(7)).build());
  }
