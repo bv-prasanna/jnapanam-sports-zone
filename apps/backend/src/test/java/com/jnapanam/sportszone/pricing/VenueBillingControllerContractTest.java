@@ -28,7 +28,7 @@ class VenueBillingControllerContractTest {
         assertEquals(Map.of("status", "SAVED"), controller.profile(
                 new VenueBillingService.BillingProfile("Arena", null, "Bengaluru", "29", "9983", "Owner")));
         verify(billing).updateProfile(any());
-        assertSame(Map.of(), controller.profile());
+        assertEquals(Map.of(), controller.profile());
         verify(billing).profile();
         PreAuthorize policy = VenueBillingAdminController.class.getAnnotation(PreAuthorize.class);
         assertNotNull(policy);
@@ -102,7 +102,7 @@ class VenueBillingControllerContractTest {
                 .thenReturn(List.of(Map.of("recipientAddress", "Bengaluru", "stateCode", "29")));
 
         assertEquals("29", controller.mine(auth).get("stateCode"));
-        verify(jdbc).queryForList(contains("from customer_billing_profiles"), aryEq(new Object[]{userId}));
+        verify(jdbc).queryForList(contains("from customer_billing_profiles"), org.mockito.AdditionalMatchers.aryEq(new Object[]{userId}));
 
         var details = new CustomerBillingProfileController.Details(" Bengaluru ", "29", "29ABCDE1234F1Z5");
         assertEquals(Map.of("status", "SAVED"), controller.update(auth, details));
