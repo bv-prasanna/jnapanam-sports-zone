@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
 class VenueBillingControllerContractTest {
@@ -60,7 +59,7 @@ class VenueBillingControllerContractTest {
         UUID userId = UUID.randomUUID(), paymentId = UUID.randomUUID();
         Authentication customer = mock(Authentication.class);
         when(customer.getName()).thenReturn(userId.toString());
-        when(customer.getAuthorities()).thenReturn(List.<GrantedAuthority>of(new SimpleGrantedAuthority("ROLE_CUSTOMER")));
+        doReturn(List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER"))).when(customer).getAuthorities();
         Map<String,Object> customerReceipt = Map.of("status", "PAID");
         when(billing.receipt(userId, paymentId, false)).thenReturn(customerReceipt);
 
@@ -69,13 +68,13 @@ class VenueBillingControllerContractTest {
 
         Authentication admin = mock(Authentication.class);
         when(admin.getName()).thenReturn(userId.toString());
-        when(admin.getAuthorities()).thenReturn(List.<GrantedAuthority>of(new SimpleGrantedAuthority("ROLE_ADMIN")));
+        doReturn(List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))).when(admin).getAuthorities();
         controller.receipt(admin, paymentId);
         verify(billing).receipt(userId, paymentId, true);
 
         Authentication superAdmin = mock(Authentication.class);
         when(superAdmin.getName()).thenReturn(userId.toString());
-        when(superAdmin.getAuthorities()).thenReturn(List.<GrantedAuthority>of(new SimpleGrantedAuthority("ROLE_SUPER_ADMIN")));
+        doReturn(List.of(new SimpleGrantedAuthority("ROLE_SUPER_ADMIN"))).when(superAdmin).getAuthorities();
         controller.receipt(superAdmin, paymentId);
         verify(billing).receipt(userId, paymentId, true);
     }
