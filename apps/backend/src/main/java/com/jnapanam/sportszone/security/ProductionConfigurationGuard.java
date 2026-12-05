@@ -60,6 +60,10 @@ public final class ProductionConfigurationGuard implements ApplicationRunner {
         if (blank(databasePassword) || "jnapanam_dev".equals(databasePassword)) {
             throw new IllegalStateException("Production database password must be supplied through managed secrets");
         }
+        String trustedProxyCidrs = environment.getProperty("app.security.trusted-proxy-cidrs", "");
+        if (blank(trustedProxyCidrs)) {
+            throw new IllegalStateException("Production must configure trusted ingress proxy CIDRs for safe client IP resolution");
+        }
         List<String> origins = cors.allowedOrigins();
         if (origins == null || origins.isEmpty() || origins.stream().anyMatch(origin ->
                 blank(origin) || origin.contains("*") || !origin.toLowerCase(Locale.ROOT).startsWith("https://"))) {
