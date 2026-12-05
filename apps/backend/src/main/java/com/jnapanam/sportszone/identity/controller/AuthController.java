@@ -47,6 +47,7 @@ public class AuthController {
     @PostMapping("/logout-all")
     ResponseEntity<Void> logoutAll(@AuthenticationPrincipal Jwt jwt) {
         auth.logoutAll(UUID.fromString(jwt.getSubject()));
+        WebRefreshCookieSupport.clearForCurrentClient();
         return ResponseEntity.noContent().build();
     }
 }
