@@ -415,7 +415,7 @@ public class PaymentService {
             providerPaymentId = safeIdentifier(entity.path("payment_id").asText(null));
             if ("refund.processed".equals(type) || "refund.failed".equals(type)) {
                 var match = objectId == null ? Optional.<PaymentRefund>empty()
-                        : refunds.findByProviderRefundId(objectId);
+                        : refunds.findLockedByProviderRefundId(objectId);
                 if (match.isEmpty()) {
                     result = recurringWebhooks==null?"UNMATCHED":recurringWebhooks.refund(type,json.path("payload"));
                 } else {
