@@ -83,7 +83,7 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
         }
 
         if (count > limit) {
-            response.setStatus(HttpServletResponse.SC_TOO_MANY_REQUESTS);
+            response.setStatus(429);
             response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
             response.setHeader("Retry-After", "60");
             request.setAttribute("jnapanam.errorCode", "AUTH_RATE_LIMITED");
