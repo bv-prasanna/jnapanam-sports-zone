@@ -101,3 +101,6 @@ A manual OWASP ZAP baseline workflow is available at `.github/workflows/dast-zap
 
 
 - Upload tests must reject malformed PNG/JPEG/WebP headers, dimensions above 4096 or 16 MP, animated WebP, and oversized files; valid static images must continue to upload. Confirm public profile-photo and event-image responses include `X-Content-Type-Options: nosniff`. Malware scanning and full decode/re-encode are not claimed as implemented and require a separate decision before broad untrusted uploads.
+
+
+- Verify MFA brute-force protection: five incorrect codes consume a challenge, failed-attempt counters persist, parallel verification requests serialize, and resend requests are blocked for 60 seconds per account. Confirm V65 is applied before rollout.
