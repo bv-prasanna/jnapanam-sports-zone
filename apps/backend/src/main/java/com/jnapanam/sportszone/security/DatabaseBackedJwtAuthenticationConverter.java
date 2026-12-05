@@ -36,8 +36,9 @@ public final class DatabaseBackedJwtAuthenticationConverter
                 .filter(User::isActive)
                 .orElseThrow(() -> new BadCredentialsException("Account is inactive or no longer exists"));
 
-        Long tokenVersion = jwt.getClaimAsLong("tokenVersion");
-        if (tokenVersion == null || tokenVersion.longValue() != user.getTokenVersion()) {
+        Object tokenVersionClaim = jwt.getClaims().get("tokenVersion");
+        if (!(tokenVersionClaim instanceof Number tokenVersion)
+                || tokenVersion.longValue() != user.getTokenVersion()) {
             throw new BadCredentialsException("Access token has been revoked");
         }
 
