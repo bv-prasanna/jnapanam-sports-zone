@@ -148,3 +148,5 @@ The shared auth limiter now resolves client IPs through `TrustedClientAddressRes
 
 
 Razorpay webhook fulfillment now takes pessimistic database row locks for the matched provider order and refund before applying capture/refund state transitions. This serializes concurrent event deliveries for the same financial object and reduces double-fulfilment/double-refund notification races. CI and PostgreSQL concurrency tests remain required before closing this control.
+
+Non-health actuator endpoints are now restricted to ADMIN/SUPER_ADMIN; only health/liveness/readiness endpoints remain public. Swagger/OpenAPI endpoints remain administrator-only.
