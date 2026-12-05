@@ -1,23 +1,25 @@
 package com.jnapanam.sportszone.security;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
 import jakarta.servlet.FilterChain;
 import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
 class AuthRateLimitFilterCoverageTest {
-    @Test void includesLoginRefreshOtpMfaAndPasswordRoutesButNeverBlocksLogout() throws Exception {
-        AuthRateLimitFilter filter = new AuthRateLimitFilter(5);
+    @Test void includesLoginRefreshOtpMfaAndPasswordRoutesButNeverBlocksLogout() {
+        AuthRateLimitFilter filter = new AuthRateLimitFilter(mock(JdbcTemplate.class), 5);
         for (String path : new String[] {
                 "/api/v1/auth/login", "/api/v1/auth/refresh",
                 "/api/v1/auth/otp/registration/email/request",
                 "/api/v1/auth/mfa/resend", "/api/v1/auth/password/reset"
         }) {
-            MockHttpServletRequest request = request(path);
-            assertFalse(filter.shouldNotFilter(request), path);
+            assertFalse(filter.shouldNotFilter(request(path)), path);
         }
         assertTrue(filter.shouldNotFilter(request("/api/v1/auth/logout")));
         assertTrue(filter.shouldNotFilter(request("/api/v1/auth/logout-all")));
@@ -25,7 +27,10 @@ class AuthRateLimitFilterCoverageTest {
     }
 
     @Test void endpointSwitchingDoesNotBypassPerAddressAuthenticationThrottle() throws Exception {
-        AuthRateLimitFilter filter = new AuthRateLimitFilter(5);
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        when(jdbc.queryForObject(anyString(), eq(Integer.class), any(Object[].class)))
+                .thenReturn(1, 2, 3, 4, 5, 6);
+        AuthRateLimitFilter filter = new AuthRateLimitFilter(jdbc, 5);
         String[] paths = {
                 "/api/v1/auth/login", "/api/v1/auth/refresh",
                 "/api/v1/auth/otp/registration/email/request",
@@ -42,8 +47,8 @@ class AuthRateLimitFilterCoverageTest {
         }
         assertNotNull(lastResponse);
         assertEquals(429, lastResponse.getStatus());
-        assertEquals("AUTH_RATE_LIMITED", lastResponse.getContentAsString().contains("AUTH_RATE_LIMITED")
-                ? "AUTH_RATE_LIMITED" : "missing");
+        assertTrue(lastResponse.getContentAsString().contains("AUTH_RATE_LIMITED"));
+        verify(jdbc, times(6)).queryForObject(anyString(), eq(Integer.class), any(Object[].class));
     }
 
     private MockHttpServletRequest request(String path) {
