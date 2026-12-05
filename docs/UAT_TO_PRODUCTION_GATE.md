@@ -84,3 +84,5 @@ A manual OWASP ZAP baseline workflow is available at `.github/workflows/dast-zap
 
 
 - Run concurrent duplicate capture and refund webhook deliveries against PostgreSQL staging. Verify row locks serialize state transitions, event IDs remain unique, fulfilment/refund notifications occur once, and mismatched amount/order/payment IDs never alter financial state.
+
+- Verify `/actuator/health/**` is reachable for platform probes while `/actuator/env`, `/actuator/configprops`, `/actuator/metrics` and other non-health actuator routes require ADMIN/SUPER_ADMIN.
