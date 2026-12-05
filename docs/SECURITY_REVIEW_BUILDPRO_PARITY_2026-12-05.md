@@ -150,3 +150,28 @@ The shared auth limiter now resolves client IPs through `TrustedClientAddressRes
 Razorpay webhook fulfillment now takes pessimistic database row locks for the matched provider order and refund before applying capture/refund state transitions. This serializes concurrent event deliveries for the same financial object and reduces double-fulfilment/double-refund notification races. CI and PostgreSQL concurrency tests remain required before closing this control.
 
 Non-health actuator endpoints are now restricted to ADMIN/SUPER_ADMIN; only health/liveness/readiness endpoints remain public. Swagger/OpenAPI endpoints remain administrator-only.
+
+
+## Follow-up remediation — 2026-12-05 (CI findings and browser CSRF)
+
+The next-head CI run exposed two source compilation issues and one JWT converter test-fixture issue. These were corrected:
+- Use the portable numeric HTTP status value 429 for throttling responses.
+- Read `tokenVersion` as a typed numeric JWT claim and reject missing/non-numeric/mismatched values.
+- Include the token-version claim in converter test fixtures, including the stale-version rejection case.
+
+A further browser-session control was added: `WebAuthOriginFilter` requires the `Origin` header on browser-auth requests (`X-Jnapanam-Platform: web`) to match an exact configured `app.cors.allowed-origins` entry. Missing or untrusted origins receive HTTP 403 with `WEB_AUTH_ORIGIN_REJECTED`. This protects cookie-backed auth routes from same-site sibling-subdomain CSRF that SameSite=Lax alone does not prevent. Native clients and CORS preflight are not subject to this browser-only check. Request telemetry is ordered ahead of the origin guard so rejected requests can be correlated and audited without recording credentials or request bodies.
+
+### Dependency remediation
+
+The Trivy scan of the earlier PR head found high/critical npm advisories. The lockfiles now pin patched versions for the affected production dependency trees:
+- Web: Next.js 16.4.1, fast-uri 3.1.7, nanoid 3.3.18, PostCSS 8.5.18, sharp 0.35.5 and source-map-js 1.2.2.
+- Mobile: brace-expansion 5.0.11, compression 1.8.2, cross-spawn 7.1.0, decode-uri-component 0.5.1, js-yaml 4.3.2, node-forge 1.4.1, shell-quote 1.11.0, source-map-js 1.2.2 and ws 7.5.14 for the v7 dependency branch.
+- Web development transitive dependencies also pin patched brace-expansion, cross-spawn and js-yaml versions.
+
+The dependency-refresh workflow regenerated the package lockfiles and ran npm CI dry-run validation successfully. This is not a substitute for a fresh Trivy scan on the final PR head; the scan must be green before merge.
+
+### Validation status
+
+The browser Origin filter has focused tests for missing/untrusted origins, allowed origins, native-client bypass and OPTIONS preflight. Backend, Docker, CodeQL and Trivy validation must be checked against the final PR head after all commits; cancelled/superseded runs are not evidence of success.
+
+Remaining operator/release gates are unchanged: configure exact Northflank trusted proxy CIDRs; apply Flyway V56/V57; use a same-site HTTPS API hostname; verify browser cookie/Origin behavior and payment concurrency in PostgreSQL staging; run ZAP and authenticated IDOR/role tests; review CSP reports; and obtain independent penetration-test evidence. No merge or production deployment is authorized by source changes alone.
