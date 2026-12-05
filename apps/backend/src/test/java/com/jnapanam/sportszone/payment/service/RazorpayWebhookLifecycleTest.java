@@ -126,7 +126,7 @@ class RazorpayWebhookLifecycleTest {
         PaymentOrder order=paidOrder();
         PaymentRefund refund=new PaymentRefund(order,10000,"Customer request");
         refund.submitted("rfnd_001");
-        when(refunds.findByProviderRefundId("rfnd_001")).thenReturn(Optional.of(refund));
+        when(refunds.findLockedByProviderRefundId("rfnd_001")).thenReturn(Optional.of(refund));
         when(refunds.findByPaymentOrderId(order.getId())).thenReturn(List.of(refund));
         String json = """
                 {"event":"refund.processed","payload":{"refund":{"entity":{"id":"rfnd_001","payment_id":"pay_001","amount":10000}}}}
@@ -149,7 +149,7 @@ class RazorpayWebhookLifecycleTest {
                 "Venue administration charge");
         next.submitted("rfnd_deduction");
         when(orders.findLockedById(order.getId())).thenReturn(Optional.of(order));
-        when(refunds.findByProviderRefundId("rfnd_deduction")).thenReturn(Optional.of(next));
+        when(refunds.findLockedByProviderRefundId("rfnd_deduction")).thenReturn(Optional.of(next));
         when(refunds.findByPaymentOrderId(order.getId())).thenReturn(List.of(earlier,next));
         String json = """
                 {"event":"refund.processed","payload":{"refund":{"entity":{"id":"rfnd_deduction","payment_id":"pay_001","amount":8000}}}}
@@ -167,7 +167,7 @@ class RazorpayWebhookLifecycleTest {
         PaymentOrder order=paidOrder();
         PaymentRefund refund=new PaymentRefund(order,10000,"Request");
         refund.submitted("rfnd_001");
-        when(refunds.findByProviderRefundId("rfnd_001")).thenReturn(Optional.of(refund));
+        when(refunds.findLockedByProviderRefundId("rfnd_001")).thenReturn(Optional.of(refund));
         event("evt-refund-failed","{\"event\":\"refund.failed\",\"payload\":{\"refund\":{\"entity\":{\"id\":\"rfnd_001\",\"payment_id\":\"pay_001\",\"amount\":10000}}}}");
         assertEquals(RefundStatus.FAILED,refund.getStatus());
         assertEquals(PaymentStatus.PAID,order.getStatus());
@@ -178,7 +178,7 @@ class RazorpayWebhookLifecycleTest {
         PaymentOrder order=paidOrder();
         PaymentRefund refund=new PaymentRefund(order,10000,"Request");
         refund.submitted("rfnd_001");
-        when(refunds.findByProviderRefundId("rfnd_001")).thenReturn(Optional.of(refund));
+        when(refunds.findLockedByProviderRefundId("rfnd_001")).thenReturn(Optional.of(refund));
         assertThrows(BadRequestException.class,()->event("evt-mismatch","{\"event\":\"refund.processed\",\"payload\":{\"refund\":{\"entity\":{\"id\":\"rfnd_001\",\"payment_id\":\"pay_OTHER\",\"amount\":10000}}}}"));
         assertEquals(RefundStatus.REQUESTED,refund.getStatus());
         verify(events,never()).save(any());
