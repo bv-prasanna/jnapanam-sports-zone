@@ -1,0 +1,57 @@
+name: Refresh vulnerable npm lockfile dependencies
+
+on:
+  push:
+    branches:
+      - security/buildpro-parity-hardening-20261205
+    paths:
+      - .github/workflows/dependency-security-refresh.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dependency-security-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh-lockfiles:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout security branch
+        uses: actions/checkout@v5
+        with:
+          ref: security/buildpro-parity-hardening-20261205
+          persist-credentials: true
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Pin patched web dependencies
+        working-directory: apps/web
+        run: |
+          npm pkg set 'dependencies.next=16.4.1' 'devDependencies.eslint-config-next=16.4.1'
+          npm pkg set 'overrides.fast-uri=3.1.7' 'overrides.nanoid=3.3.18' 'overrides.postcss=8.5.18' 'overrides.sharp=0.35.5' 'overrides.source-map-js=1.2.2'
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Pin patched mobile transitive dependencies
+        working-directory: apps/mobile
+        run: |
+          npm pkg set 'overrides.brace-expansion@5=5.0.11' 'overrides.brace-expansion@3=3.0.8' 'overrides.brace-expansion@2=2.1.6' 'overrides.brace-expansion@1=1.1.20'
+          npm pkg set 'overrides.compression=1.8.2' 'overrides.cross-spawn=7.1.0' 'overrides.decode-uri-component=0.5.1' 'overrides.js-yaml=4.3.2' 'overrides.node-forge=1.4.1' 'overrides.shell-quote=1.11.0' 'overrides.source-map-js=1.2.2' 'overrides.ws@7=7.5.14'
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Validate lockfile consistency
+        run: |
+          npm --prefix apps/web ci --ignore-scripts --no-audit --no-fund --dry-run
+          npm --prefix apps/mobile ci --ignore-scripts --no-audit --no-fund --dry-run
+      - name: Commit refreshed manifests and lockfiles
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps/web/package.json apps/web/package-lock.json apps/mobile/package.json apps/mobile/package-lock.json
+          if git diff --cached --quiet; then
+            echo "No dependency lockfile changes were required."
+            exit 0
+          fi
+          git commit -m "security(deps): patch vulnerable npm dependencies"
+          git push origin HEAD:security/buildpro-parity-hardening-20261205
