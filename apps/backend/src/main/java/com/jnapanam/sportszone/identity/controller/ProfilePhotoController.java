@@ -2,6 +2,7 @@ package com.jnapanam.sportszone.identity.controller;
 
 import com.jnapanam.sportszone.common.exception.BadRequestException;
 import com.jnapanam.sportszone.common.exception.NotFoundException;
+import com.jnapanam.sportszone.common.upload.ImageHeaderValidator;
 import com.jnapanam.sportszone.identity.dto.UserResponse;
 import com.jnapanam.sportszone.identity.repository.UserRepository;
 import java.io.IOException;
@@ -56,6 +57,7 @@ public class ProfilePhotoController {
         byte[] bytes=file.getBytes();
         if(bytes.length==0||bytes.length>MAX_BYTES)throw new BadRequestException("Profile photo must be 5 MB or smaller");
         if(!matchesFileSignature(bytes,contentType))throw new BadRequestException("The selected file is not a valid JPG, PNG or WebP image");
+        if(!ImageHeaderValidator.isSafeImage(bytes,contentType))throw new BadRequestException("Image dimensions or encoding are not supported");
 
         jdbc.update("""
             insert into user_profile_photos(user_id,media_type,photo_bytes,updated_at)
