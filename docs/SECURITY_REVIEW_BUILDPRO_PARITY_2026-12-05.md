@@ -175,3 +175,10 @@ The dependency-refresh workflow regenerated the package lockfiles and ran npm CI
 The browser Origin filter has focused tests for missing/untrusted origins, allowed origins, native-client bypass and OPTIONS preflight. Backend, Docker, CodeQL and Trivy validation must be checked against the final PR head after all commits; cancelled/superseded runs are not evidence of success.
 
 Remaining operator/release gates are unchanged: configure exact Northflank trusted proxy CIDRs; apply Flyway V57/V58; use a same-site HTTPS API hostname; verify browser cookie/Origin behavior and payment concurrency in PostgreSQL staging; run ZAP and authenticated IDOR/role tests; review CSP reports; and obtain independent penetration-test evidence. No merge or production deployment is authorized by source changes alone.
+
+
+### Raster upload hardening
+
+Profile-photo and event-image uploads now validate image container headers and declared dimensions before database persistence. The validator caps width and height at 4096 pixels and total pixels at 16,777,216, checks PNG IHDR length and JPEG frame headers, validates WebP RIFF/chunk boundaries and dimensions, and rejects animated WebP. Existing file-size ceilings and magic-byte checks remain. Public profile-photo responses now include `X-Content-Type-Options: nosniff`; event images already set this header.
+
+This is a bounded-header validation control, not malware scanning or full decode/re-encode. Those remain release follow-ups if the product requires arbitrary user-supplied images at scale; keep strict size/pixel limits and monitor storage/decoder behavior.
