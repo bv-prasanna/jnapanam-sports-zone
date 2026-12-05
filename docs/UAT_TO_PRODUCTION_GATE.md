@@ -90,3 +90,11 @@ A manual OWASP ZAP baseline workflow is available at `.github/workflows/dast-zap
 - The Cloudflare Pages `_headers` file now sends a report-only CSP baseline. Inspect browser console/reporting behavior across login, checkout, maps, image upload and admin screens; tighten external origins and move to enforced CSP only after all legitimate resources are allow-listed.
 
 - Verify the default shared auth limit is 10 POST requests/minute per resolved client IP and that tuning AUTH_RATE_LIMIT_PER_MINUTE does not remove the lower safety floor.
+
+
+### Additional security verification — browser auth and dependency remediation
+
+- Confirm every browser `POST /api/v1/auth/**` request carries the exact configured `Origin`; missing or unapproved origins must return 403 / `WEB_AUTH_ORIGIN_REJECTED`. Verify legitimate web origin passes and mobile requests remain unaffected.
+- Verify rejected browser-origin requests are correlated/audited without logging passwords, OTPs, refresh tokens, authorization headers or request bodies.
+- Re-run Application CI, Docker build, CodeQL, Gitleaks and Trivy on the final PR head. The npm lockfile refresh passed `npm ci --dry-run`; this does not replace the required final Trivy result.
+- Confirm Next.js and affected npm transitive dependencies resolve to the patched versions recorded in `SECURITY_REVIEW_BUILDPRO_PARITY_2026-12-05.md`.
