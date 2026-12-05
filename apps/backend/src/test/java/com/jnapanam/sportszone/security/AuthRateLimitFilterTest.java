@@ -3,14 +3,24 @@ package com.jnapanam.sportszone.security;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.annotation.Order;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
 class AuthRateLimitFilterTest {
+    private JdbcTemplate jdbcWithCounts(Integer... counts) {
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        when(jdbc.queryForObject(anyString(), eq(Integer.class), any(Object[].class)))
+                .thenReturn(counts[0], java.util.Arrays.copyOfRange(counts, 1, counts.length));
+        return jdbc;
+    }
+
     @Test
     void forgedForwardedForCannotBypassLoginRateLimit() throws Exception {
-        AuthRateLimitFilter filter = new AuthRateLimitFilter(5);
+        AuthRateLimitFilter filter = new AuthRateLimitFilter(jdbcWithCounts(1, 2, 3, 4, 5, 6), 5);
         AtomicInteger passed = new AtomicInteger();
         for (int i = 0; i < 6; i++) {
             var request = new MockHttpServletRequest("POST", "/api/v1/auth/login");
@@ -36,12 +46,31 @@ class AuthRateLimitFilterTest {
     }
 
     @Test
-    void rateLimiterOnlyCoversSensitivePostRoutes() {
-        var filter = new AuthRateLimitFilter(5);
+    void rateLimiterCoversSensitiveAuthRoutesAndExcludesLogoutAndUnrelatedRoutes() {
+        var filter = new AuthRateLimitFilter(mock(JdbcTemplate.class), 5);
         assertFalse(filter.shouldNotFilter(new MockHttpServletRequest("POST", "/api/v1/auth/login")));
+        assertFalse(filter.shouldNotFilter(new MockHttpServletRequest("POST", "/api/v1/auth/refresh")));
+        assertFalse(filter.shouldNotFilter(new MockHttpServletRequest("POST", "/api/v1/auth/otp/verify")));
         assertFalse(filter.shouldNotFilter(new MockHttpServletRequest("POST", "/api/v1/auth/password/reset")));
+        assertTrue(filter.shouldNotFilter(new MockHttpServletRequest("POST", "/api/v1/auth/logout")));
         assertTrue(filter.shouldNotFilter(new MockHttpServletRequest("GET", "/api/v1/auth/login")));
         assertTrue(filter.shouldNotFilter(new MockHttpServletRequest("POST", "/api/v1/bookings")));
+    }
+
+    @Test
+    void databaseLimiterFailureFailsClosed() throws Exception {
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        when(jdbc.queryForObject(anyString(), eq(Integer.class), any(Object[].class)))
+                .thenThrow(new org.springframework.dao.DataAccessResourceFailureException("database unavailable"));
+        AuthRateLimitFilter filter = new AuthRateLimitFilter(jdbc, 5);
+        var request = new MockHttpServletRequest("POST", "/api/v1/auth/login");
+        request.setRemoteAddr("192.0.2.15");
+        var response = new MockHttpServletResponse();
+        AtomicInteger passed = new AtomicInteger();
+        filter.doFilterInternal(request, response, (req, res) -> passed.incrementAndGet());
+        assertEquals(503, response.getStatus());
+        assertEquals(0, passed.get());
+        assertTrue(response.getContentAsString().contains("AUTH_LIMITER_UNAVAILABLE"));
     }
 
     @Test
