@@ -69,3 +69,10 @@ Schedule `scripts/production-backup.sh` daily with DB_URL and credentials inject
 - Refresh-token reuse revokes all sessions and increments the account token version. Treat this as a possible credential compromise and ask the user to re-authenticate on trusted devices.
 - The new logout-all endpoint requires a valid bearer token and revokes all refresh sessions plus current access tokens.
 - Confirm the Cloudflare Pages `_headers` file is present in the deployed output and test HSTS, X-Frame-Options, nosniff, referrer and permissions policies from the public site.
+
+
+## Browser session cookie operations
+
+Browser clients send `X-Jnapanam-Platform: web`; their refresh token is delivered only as an HttpOnly Secure SameSite=Lax cookie scoped to `/api/v1/auth`. Keep the frontend and API on the same registrable domain (for example, `jnapanam.in` and `api.jnapanam.in`) so SameSite=Lax works without weakening the cookie to SameSite=None. The web client sends credentialed requests and does not persist refresh tokens in localStorage. Native clients are not classified as web and continue using the JSON refresh-token response with Expo SecureStore.
+
+After deployment, verify browser login, reload/session restore, token rotation, logout, logout-all and legacy-token migration on the real HTTPS domain. Do not change the cookie to non-HttpOnly or SameSite=None to work around CORS; configure exact CORS origins and credentials instead.
