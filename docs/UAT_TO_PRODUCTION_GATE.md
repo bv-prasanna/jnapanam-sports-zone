@@ -88,3 +88,5 @@ A manual OWASP ZAP baseline workflow is available at `.github/workflows/dast-zap
 - Verify `/actuator/health/**` is reachable for platform probes while `/actuator/env`, `/actuator/configprops`, `/actuator/metrics` and other non-health actuator routes require ADMIN/SUPER_ADMIN.
 
 - The Cloudflare Pages `_headers` file now sends a report-only CSP baseline. Inspect browser console/reporting behavior across login, checkout, maps, image upload and admin screens; tighten external origins and move to enforced CSP only after all legitimate resources are allow-listed.
+
+- Verify the default shared auth limit is 10 POST requests/minute per resolved client IP and that tuning AUTH_RATE_LIMIT_PER_MINUTE does not remove the lower safety floor.
