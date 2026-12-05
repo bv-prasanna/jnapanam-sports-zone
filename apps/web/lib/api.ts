@@ -184,6 +184,11 @@ export async function register(payload: { fullName: string; email: string; mobil
 }
 
 export async function restoreSession() { return (await refreshAccess()) ? api<User>("/api/v1/profile/me") : null; }
+export async function logoutAllDevices() {
+  await api<void>("/api/v1/auth/logout-all", { method: "POST" });
+  clearSession();
+}
+
 export async function logout() {
   await api<void>("/api/v1/auth/logout", { method: "POST" }).catch(() => undefined);
   clearSession();
