@@ -48,6 +48,23 @@ class WebAuthOriginFilterTest {
         filter.doFilter(preflight, new MockHttpServletResponse(), (req, res) -> preflightReached[0] = true);
         assertTrue(preflightReached[0]);
     }
+
+    @Test void rejectsUnmarkedBrowserRequestsAndCookieRequestsWithoutOrigin() throws Exception {
+        var unmarkedBrowser = new MockHttpServletRequest("POST", "/api/v1/auth/login");
+        unmarkedBrowser.addHeader("Origin", "https://evil.jnapanam.in");
+        var unmarkedResponse = new MockHttpServletResponse();
+        filter.doFilter(unmarkedBrowser, unmarkedResponse,
+                (req, res) -> fail("browser Origin must be validated even without platform marker"));
+        assertEquals(403, unmarkedResponse.getStatus());
+
+        var cookieWithoutOrigin = new MockHttpServletRequest("POST", "/api/v1/auth/refresh");
+        cookieWithoutOrigin.setCookies(new jakarta.servlet.http.Cookie("jnapanam_refresh", "stolen-or-forged"));
+        var cookieResponse = new MockHttpServletResponse();
+        filter.doFilter(cookieWithoutOrigin, cookieResponse,
+                (req, res) -> fail("refresh cookie without Origin must be rejected"));
+        assertEquals(403, cookieResponse.getStatus());
+    }
+
     @Test void doesNotApplyBrowserOriginRuleOutsideAuthRoutes() throws Exception {
         var request = new MockHttpServletRequest("POST", "/api/v1/profile");
         request.addHeader("X-Jnapanam-Platform", "web");
