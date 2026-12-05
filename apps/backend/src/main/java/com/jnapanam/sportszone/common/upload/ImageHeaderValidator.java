@@ -83,7 +83,11 @@ public final class ImageHeaderValidator {
             offset = (int) next;
         }
         if (offset != b.length) return null;
-        return canvas != null && frame != null ? canvas : frame;
+        if (canvas != null) {
+            if (frame == null || !frame.safe() || frame.width() > canvas.width() || frame.height() > canvas.height()) return null;
+            return canvas;
+        }
+        return frame;
     }
 
     private static boolean isStartOfFrame(int marker) {
