@@ -28,6 +28,7 @@ jobs:
           context: ./apps/backend
           file: ./apps/backend/Dockerfile
           push: false
+          load: true
           tags: jnapanam-backend:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
