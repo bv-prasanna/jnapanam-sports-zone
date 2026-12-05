@@ -98,3 +98,6 @@ A manual OWASP ZAP baseline workflow is available at `.github/workflows/dast-zap
 - Verify rejected browser-origin requests are correlated/audited without logging passwords, OTPs, refresh tokens, authorization headers or request bodies.
 - Re-run Application CI, Docker build, CodeQL, Gitleaks and Trivy on the final PR head. The npm lockfile refresh passed `npm ci --dry-run`; this does not replace the required final Trivy result.
 - Confirm Next.js and affected npm transitive dependencies resolve to the patched versions recorded in `SECURITY_REVIEW_BUILDPRO_PARITY_2026-12-05.md`.
+
+
+- Upload tests must reject malformed PNG/JPEG/WebP headers, dimensions above 4096 or 16 MP, animated WebP, and oversized files; valid static images must continue to upload. Confirm public profile-photo and event-image responses include `X-Content-Type-Options: nosniff`. Malware scanning and full decode/re-encode are not claimed as implemented and require a separate decision before broad untrusted uploads.
