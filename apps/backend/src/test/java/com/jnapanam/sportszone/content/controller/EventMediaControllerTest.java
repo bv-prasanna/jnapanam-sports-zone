@@ -119,10 +119,13 @@ class EventMediaControllerTest {
     }
 
     private static byte[] webpHeader() {
-        byte[] b = new byte[30];
-        putAscii(b, 0, "RIFF"); put32le(b, 4, 22); putAscii(b, 8, "WEBP");
+        byte[] b = new byte[48];
+        putAscii(b, 0, "RIFF"); put32le(b, 4, 40); putAscii(b, 8, "WEBP");
         putAscii(b, 12, "VP8X"); put32le(b, 16, 10);
         put24le(b, 24, 319); put24le(b, 27, 239);
+        putAscii(b, 30, "VP8 "); put32le(b, 34, 10);
+        b[41]=(byte)0x9d; b[42]=1; b[43]=0x2a;
+        put16le(b, 44, 320); put16le(b, 46, 240);
         return b;
     }
 
@@ -135,6 +138,9 @@ class EventMediaControllerTest {
     }
     private static void put24le(byte[] b, int offset, int value) {
         b[offset]=(byte)value; b[offset+1]=(byte)(value>>>8); b[offset+2]=(byte)(value>>>16);
+    }
+    private static void put16le(byte[] b, int offset, int value) {
+        b[offset]=(byte)value; b[offset+1]=(byte)(value>>>8);
     }
 
     private void assertUpload(byte[] bytes, String expectedType) throws Exception {
