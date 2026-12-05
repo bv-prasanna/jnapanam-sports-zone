@@ -126,7 +126,7 @@ class MfaServiceTest {
                 Map.of("enabled", true, "challenge_hash", "otp-hash",
                         "challenge_expires_at", Timestamp.from(Instant.now().plusSeconds(300)),
                         "challenge_attempts", 0,
-                        "challenge_sent_at", Timestamp.from(Instant.now().minusSeconds(20)))));
+                        "challenge_sent_at", java.time.OffsetDateTime.now().minusSeconds(20))));
         assertThrows(MfaChallengeRequiredException.class, () -> service.verifyOrChallenge(admin, ""));
         verifyNoInteractions(mail);
         verify(jdbc, never()).update(startsWith("update privileged_mfa set challenge_hash="),
@@ -137,7 +137,7 @@ class MfaServiceTest {
     void expiredCodeIsRejected() {
         when(jdbc.queryForList(anyString(), eq(admin.getId()))).thenReturn(List.of(
                 Map.of("enabled", true, "challenge_hash", "otp-hash",
-                        "challenge_expires_at", Timestamp.from(Instant.now().minusSeconds(5)))));
+                        "challenge_expires_at", java.time.OffsetDateTime.now().minusSeconds(5))));
         assertThrows(com.jnapanam.sportszone.common.exception.InvalidMfaCodeException.class, () -> service.verifyOrChallenge(admin, "123456"));
         verifyNoInteractions(mail);
     }
