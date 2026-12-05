@@ -11,6 +11,7 @@ import com.jnapanam.sportszone.notification.provider.NotificationProviderRegistr
 import java.security.SecureRandom;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -73,13 +74,10 @@ public class MfaService {
         if (!Boolean.TRUE.equals(row.get("enabled"))) return;
         String hash = (String) row.get("challenge_hash");
         Object expiry = row.get("challenge_expires_at");
-        Instant expiresAt = expiry instanceof Timestamp timestamp ? timestamp.toInstant()
-                : expiry instanceof Instant instant ? instant : null;
+        Instant expiresAt = asInstant(expiry);
 
         int attempts = row.get("challenge_attempts") instanceof Number value ? value.intValue() : 0;
-        Instant sentAt = row.get("challenge_sent_at") instanceof Timestamp timestamp
-                ? timestamp.toInstant()
-                : row.get("challenge_sent_at") instanceof Instant instant ? instant : null;
+        Instant sentAt = asInstant(row.get("challenge_sent_at"));
 
         if (code == null || code.isBlank()) {
             if (sentAt != null && sentAt.isAfter(Instant.now().minusSeconds(60))) {
@@ -103,6 +101,14 @@ public class MfaService {
         }
         jdbc.update("update privileged_mfa set challenge_hash=null,challenge_expires_at=null,challenge_attempts=0,updated_at=now() where user_id=?",
                 user.getId());
+    }
+
+    private static Instant asInstant(Object value) {
+        if (value instanceof Instant instant) return instant;
+        if (value instanceof Timestamp timestamp) return timestamp.toInstant();
+        if (value instanceof OffsetDateTime offsetDateTime) return offsetDateTime.toInstant();
+        if (value instanceof java.util.Date date) return date.toInstant();
+        return null;
     }
 
     private void challenge(User user) {
