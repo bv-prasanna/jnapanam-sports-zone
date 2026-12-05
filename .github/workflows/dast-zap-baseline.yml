@@ -1,0 +1,48 @@
+name: OWASP ZAP Baseline DAST
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_url:
+        description: HTTPS UAT/staging URL to scan (do not use production without approval)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  zap-baseline:
+    name: Passive DAST baseline
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate scan target
+        shell: bash
+        env:
+          TARGET_URL: ${{ inputs.target_url }}
+        run: |
+          python - <<'PY'
+          import os
+          from urllib.parse import urlparse
+          value = os.environ["TARGET_URL"]
+          parsed = urlparse(value)
+          if parsed.scheme != "https" or not parsed.hostname:
+              raise SystemExit("Only an explicit HTTPS staging/UAT URL is allowed")
+          if parsed.username or parsed.password:
+              raise SystemExit("Credentials must not be embedded in the scan URL")
+          PY
+      - name: Run OWASP ZAP baseline scan
+        uses: zaproxy/action-baseline@v0.14.0
+        with:
+          target: ${{ inputs.target_url }}
+          fail_action: true
+          allow_issue_writing: false
+      - name: Preserve ZAP reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jnapanam-zap-baseline-report
+          path: |
+            report_html.html
+            report_json.json
+          if-no-files-found: ignore
