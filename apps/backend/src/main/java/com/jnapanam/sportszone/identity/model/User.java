@@ -26,7 +26,7 @@ public class User {
     @Column(name="emergency_contact_name",length=120) private String emergencyContactName;
     @Column(name="emergency_contact_mobile",length=20) private String emergencyContactMobile;
     @Column(name="force_password_change",nullable=false) private boolean forcePasswordChange;
-    @Column(name="requires_upfront_payment",nullable=false) private boolean requiresUpfrontPayment;
+    @Column(name="requires_upfront_payment",nullable=false) private boolean requiresUpfrontPayment;\n    @Column(name="token_version",nullable=false) private long tokenVersion;
     @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(name = "user_roles", joinColumns = @JoinColumn(name = "user_id"), inverseJoinColumns = @JoinColumn(name = "role_id"))
     private Set<Role> roles = new HashSet<>();
@@ -44,7 +44,7 @@ public class User {
     public String getPasswordHash() { return passwordHash; }
     public UserStatus getStatus() { return status; }
     public Set<Role> getRoles() { return roles; }
-    public boolean isActive() { return status == UserStatus.ACTIVE; }
+    public boolean isActive() { return status == UserStatus.ACTIVE; }\n    public long getTokenVersion() { return tokenVersion; }\n    public void revokeAllTokens() { tokenVersion++; updatedAt=Instant.now(); }
     public void update(String fullName,String email,String mobile,String addressLine,String city,String state,String postalCode,String emergencyName,String emergencyMobile){this.fullName=fullName.trim();this.email=email.trim().toLowerCase(java.util.Locale.ROOT);this.mobile=clean(mobile);this.addressLine=clean(addressLine);this.city=clean(city);this.state=clean(state);this.postalCode=clean(postalCode);this.emergencyContactName=clean(emergencyName);this.emergencyContactMobile=clean(emergencyMobile);updatedAt=Instant.now();}
     public void contactDetails(String phone,String address,String locationCity,String locationState,String zip){
         if(phone!=null) mobile=clean(phone);
@@ -54,9 +54,9 @@ public class User {
         if(zip!=null) postalCode=clean(zip);
         updatedAt=Instant.now();
     }
-    public void status(UserStatus value){status=value;updatedAt=Instant.now();}
-    public void replaceRoles(Set<Role> value){roles.clear();roles.addAll(value);updatedAt=Instant.now();}
-    public void password(String hash,boolean force){passwordHash=hash;forcePasswordChange=force;updatedAt=Instant.now();}
+    public void status(UserStatus value){status=value;tokenVersion++;updatedAt=Instant.now();}
+    public void replaceRoles(Set<Role> value){roles.clear();roles.addAll(value);tokenVersion++;updatedAt=Instant.now();}
+    public void password(String hash,boolean force){passwordHash=hash;forcePasswordChange=force;tokenVersion++;updatedAt=Instant.now();}
     public void paymentPolicy(boolean value){requiresUpfrontPayment=value;updatedAt=Instant.now();}
     public void profile(String displayName,String profilePhotoUrl){this.displayName=clean(displayName);this.profilePhotoUrl=clean(profilePhotoUrl);updatedAt=Instant.now();}
     public String getDisplayName(){return displayName;}public String getProfilePhotoUrl(){return profilePhotoUrl;}public String getAddressLine(){return addressLine;}public String getCity(){return city;}public String getState(){return state;}public String getPostalCode(){return postalCode;}public String getEmergencyContactName(){return emergencyContactName;}public String getEmergencyContactMobile(){return emergencyContactMobile;}public boolean isForcePasswordChange(){return forcePasswordChange;}public boolean isRequiresUpfrontPayment(){return requiresUpfrontPayment;}
