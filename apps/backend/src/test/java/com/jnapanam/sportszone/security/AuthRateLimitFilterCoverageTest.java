@@ -13,7 +13,7 @@ import org.springframework.mock.web.MockHttpServletResponse;
 
 class AuthRateLimitFilterCoverageTest {
     @Test void includesLoginRefreshOtpMfaAndPasswordRoutesButNeverBlocksLogout() {
-        AuthRateLimitFilter filter = new AuthRateLimitFilter(mock(JdbcTemplate.class), 5);
+        AuthRateLimitFilter filter = new AuthRateLimitFilter(mock(JdbcTemplate.class), new TrustedClientAddressResolver(""), 5);
         for (String path : new String[] {
                 "/api/v1/auth/login", "/api/v1/auth/refresh",
                 "/api/v1/auth/otp/registration/email/request",
@@ -30,7 +30,7 @@ class AuthRateLimitFilterCoverageTest {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
         when(jdbc.queryForObject(anyString(), eq(Integer.class), any(Object[].class)))
                 .thenReturn(1, 2, 3, 4, 5, 6);
-        AuthRateLimitFilter filter = new AuthRateLimitFilter(jdbc, 5);
+        AuthRateLimitFilter filter = new AuthRateLimitFilter(jdbc, new TrustedClientAddressResolver(""), 5);
         String[] paths = {
                 "/api/v1/auth/login", "/api/v1/auth/refresh",
                 "/api/v1/auth/otp/registration/email/request",
