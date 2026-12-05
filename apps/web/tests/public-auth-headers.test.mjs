@@ -55,3 +55,11 @@ test("incorrect password does not trigger MFA and MFA transitions rely on typed 
  assert.match(loginSource,/mfaRequired&&<button.*Resend code<\/button>/);
  assert.match(loginSource,/onChange=\{e=>\{setPassword\(e\.target\.value\);resetChallenge\(\)\}\}/);
 });
+
+test("browser refresh credentials are cookie-backed and never persisted in localStorage", () => {
+  assert.match(api, /credentials: "include"/);
+  assert.match(api, /X-Jnapanam-Platform": "web"/);
+  assert.match(api, /localStorage\.removeItem\(REFRESH_KEY\)/);
+  assert.doesNotMatch(api, /localStorage\.setItem\(REFRESH_KEY/);
+  assert.match(api, /legacyRefreshToken \? JSON\.stringify\(\{ refreshToken: legacyRefreshToken \}\) : undefined/);
+});
