@@ -26,7 +26,8 @@ public class User {
     @Column(name="emergency_contact_name",length=120) private String emergencyContactName;
     @Column(name="emergency_contact_mobile",length=20) private String emergencyContactMobile;
     @Column(name="force_password_change",nullable=false) private boolean forcePasswordChange;
-    @Column(name="requires_upfront_payment",nullable=false) private boolean requiresUpfrontPayment;\n    @Column(name="token_version",nullable=false) private long tokenVersion;
+    @Column(name="requires_upfront_payment",nullable=false) private boolean requiresUpfrontPayment;
+    @Column(name="token_version",nullable=false) private long tokenVersion;
     @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(name = "user_roles", joinColumns = @JoinColumn(name = "user_id"), inverseJoinColumns = @JoinColumn(name = "role_id"))
     private Set<Role> roles = new HashSet<>();
@@ -44,7 +45,9 @@ public class User {
     public String getPasswordHash() { return passwordHash; }
     public UserStatus getStatus() { return status; }
     public Set<Role> getRoles() { return roles; }
-    public boolean isActive() { return status == UserStatus.ACTIVE; }\n    public long getTokenVersion() { return tokenVersion; }\n    public void revokeAllTokens() { tokenVersion++; updatedAt=Instant.now(); }
+    public boolean isActive() { return status == UserStatus.ACTIVE; }
+    public long getTokenVersion() { return tokenVersion; }
+    public void revokeAllTokens() { tokenVersion++; updatedAt=Instant.now(); }
     public void update(String fullName,String email,String mobile,String addressLine,String city,String state,String postalCode,String emergencyName,String emergencyMobile){this.fullName=fullName.trim();this.email=email.trim().toLowerCase(java.util.Locale.ROOT);this.mobile=clean(mobile);this.addressLine=clean(addressLine);this.city=clean(city);this.state=clean(state);this.postalCode=clean(postalCode);this.emergencyContactName=clean(emergencyName);this.emergencyContactMobile=clean(emergencyMobile);updatedAt=Instant.now();}
     public void contactDetails(String phone,String address,String locationCity,String locationState,String zip){
         if(phone!=null) mobile=clean(phone);
