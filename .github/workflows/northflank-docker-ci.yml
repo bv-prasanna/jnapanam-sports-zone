@@ -31,3 +31,13 @@ jobs:
           tags: jnapanam-backend:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      - name: Scan backend container for high and critical vulnerabilities
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: image
+          image-ref: jnapanam-backend:ci
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
