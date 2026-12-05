@@ -44,24 +44,41 @@ public class AuthService {
         return issueTokens(user,request.deviceSignature(),request.deviceName());
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = UnauthorizedException.class)
     public TokenResponse refresh(RefreshRequest request) {
-        RefreshToken stored = refreshTokens.findByTokenHash(tokens.hash(request.refreshToken())).orElseThrow(() -> new UnauthorizedException("Invalid refresh token"));
+        RefreshToken stored = refreshTokens.findByTokenHash(tokens.hash(request.refreshToken()))
+                .orElseThrow(() -> new UnauthorizedException("Invalid refresh token"));
         if (stored.getRevokedAt() != null) {
-            // A rotated token was presented again: revoke every still-live session
-            // for the account so a stolen predecessor cannot keep using its successor.
+            // A rotated token was presented again: revoke every live session and
+            // increment the account token version. noRollbackFor preserves this response.
             revokeAllSessions(stored.getUser().getId());
             throw new UnauthorizedException("Refresh token reuse detected; all sessions have been revoked");
         }
         if (!stored.isUsable() || !stored.getUser().isActive())
             throw new UnauthorizedException("Refresh token expired or account is inactive");
-        if(stored.getDeviceSignatureHash()!=null){if(request.deviceSignature()==null||!stored.getDeviceSignatureHash().equals(tokens.hash(request.deviceSignature())))throw new UnauthorizedException("Device verification failed");}
+        if (stored.getDeviceSignatureHash() != null
+                && (request.deviceSignature() == null
+                || !stored.getDeviceSignatureHash().equals(tokens.hash(request.deviceSignature())))) {
+            throw new UnauthorizedException("Device verification failed");
+        }
         stored.revoke();
-        return issueTokens(stored.getUser(),request.deviceSignature(),stored.getDeviceName());
+        return issueTokens(stored.getUser(), request.deviceSignature(), stored.getDeviceName());
     }
 
     @Transactional
-    public void logout(RefreshRequest request) { refreshTokens.findByTokenHash(tokens.hash(request.refreshToken())).ifPresent(RefreshToken::revoke); }
+    public void logout(RefreshRequest request) {
+        refreshTokens.findByTokenHash(tokens.hash(request.refreshToken())).ifPresent(RefreshToken::revoke);
+    }
+
+    @Transactional
+    public void logoutAll(java.util.UUID userId) {
+        revokeAllSessions(userId);
+    }
+
+    private void revokeAllSessions(java.util.UUID userId) {
+        refreshTokens.findByUserIdAndRevokedAtIsNull(userId).forEach(RefreshToken::revoke);
+        users.findById(userId).ifPresent(User::revokeAllTokens);
+    }
 
     private TokenResponse issueTokens(User user,String deviceSignature,String deviceName) {
         String rawRefresh = tokens.newRefreshToken();
