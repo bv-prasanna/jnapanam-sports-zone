@@ -72,6 +72,18 @@ class EventMediaControllerTest {
     }
 
     @Test
+    void uploadRejectsPngWithInvalidIhdrLengthEvenWhenMagicBytesMatch() {
+        byte[] malformed = new byte[33];
+        malformed[0]=(byte)137; malformed[1]=80; malformed[2]=78; malformed[3]=71;
+        malformed[4]=13; malformed[5]=10; malformed[6]=26; malformed[7]=10;
+        malformed[11]=1;
+        putAscii(malformed, 12, "IHDR");
+        var file = new MockMultipartFile("file", "bad.png", "image/png", malformed);
+        assertThrows(BadRequestException.class, () -> controller.upload(file));
+        verifyNoInteractions(jdbc);
+    }
+
+    @Test
     void uploadAcceptsPngBySignatureAndPersistsDetectedType() throws Exception {
         assertUpload(image("png"), "image/png");
     }
