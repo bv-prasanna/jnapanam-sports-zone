@@ -48,4 +48,12 @@ class WebAuthOriginFilterTest {
         filter.doFilter(preflight, new MockHttpServletResponse(), (req, res) -> preflightReached[0] = true);
         assertTrue(preflightReached[0]);
     }
+    @Test void doesNotApplyBrowserOriginRuleOutsideAuthRoutes() throws Exception {
+        var request = new MockHttpServletRequest("POST", "/api/v1/profile");
+        request.addHeader("X-Jnapanam-Platform", "web");
+        var reached = new boolean[1];
+        filter.doFilter(request, new MockHttpServletResponse(), (req, res) -> reached[0] = true);
+        assertTrue(reached[0]);
+    }
+
 }
