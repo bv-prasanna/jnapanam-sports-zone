@@ -57,3 +57,15 @@ Application rollback uses the previous known-good image/SHA. Database migrations
 ## Automated backup job
 
 Schedule `scripts/production-backup.sh` daily with DB_URL and credentials injected as secrets. Retain at least 14 days, copy to durable off-host/object storage and perform monthly restore rehearsals.
+
+
+## Authentication hardening rollout notes
+
+- Apply Flyway V56 (shared auth rate-limit buckets) and V57 (user token version) before routing traffic to the new application revision.
+- Set `JWT_ACCESS_MINUTES=10`; values above 15 are rejected by the production guard. Do not rely on the current source fallback of 60.
+- Verify the database account can maintain `auth_rate_limit_buckets`. Auth requests fail closed with HTTP 503 if the shared limiter cannot be updated.
+- Watch for `AUTH_RATE_LIMITED` (429) and `AUTH_LIMITER_UNAVAILABLE` (503) rates after rollout.
+- Existing access tokens without `tokenVersion` will be rejected; communicate that users may need to sign in again.
+- Refresh-token reuse revokes all sessions and increments the account token version. Treat this as a possible credential compromise and ask the user to re-authenticate on trusted devices.
+- The new logout-all endpoint requires a valid bearer token and revokes all refresh sessions plus current access tokens.
+- Confirm the Cloudflare Pages `_headers` file is present in the deployed output and test HSTS, X-Frame-Options, nosniff, referrer and permissions policies from the public site.
