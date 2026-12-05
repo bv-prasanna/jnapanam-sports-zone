@@ -26,7 +26,8 @@ class DatabaseBackedJwtAuthenticationConverterTest {
         Role role = mock(Role.class);
         when(role.getName()).thenReturn(RoleName.CUSTOMER);
         when(user.isActive()).thenReturn(true);
-        when(user.getEmail()).thenReturn("customer@example.test");\n        when(user.getTokenVersion()).thenReturn(0L);
+        when(user.getEmail()).thenReturn("customer@example.test");
+        when(user.getTokenVersion()).thenReturn(0L);
         when(user.getRoles()).thenReturn(Set.of(role));
         when(users.findById(id)).thenReturn(Optional.of(user));
 
