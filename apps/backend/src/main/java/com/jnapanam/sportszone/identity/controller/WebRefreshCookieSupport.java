@@ -33,16 +33,19 @@ final class WebRefreshCookieSupport {
     }
 
     static String refreshToken(RefreshRequest body) {
-        if (body != null && body.refreshToken() != null && !body.refreshToken().isBlank())
-            return body.refreshToken();
         ServletRequestAttributes attributes = currentAttributes();
-        if (attributes == null || !isWeb(attributes.getRequest())) return null;
-        jakarta.servlet.http.Cookie[] cookies = attributes.getRequest().getCookies();
-        if (cookies == null) return null;
-        for (var cookie : cookies) {
-            if (COOKIE_NAME.equals(cookie.getName())) return cookie.getValue();
+        if (attributes != null && isWeb(attributes.getRequest())) {
+            jakarta.servlet.http.Cookie[] cookies = attributes.getRequest().getCookies();
+            if (cookies != null) {
+                for (var cookie : cookies) {
+                    if (COOKIE_NAME.equals(cookie.getName()) && cookie.getValue() != null
+                            && !cookie.getValue().isBlank()) return cookie.getValue();
+                }
+            }
         }
-        return null;
+        // One-time compatibility path for a legacy browser localStorage token
+        // and the unchanged native-client JSON refresh-token contract.
+        return body == null ? null : body.refreshToken();
     }
 
     static void clearForCurrentClient() {
