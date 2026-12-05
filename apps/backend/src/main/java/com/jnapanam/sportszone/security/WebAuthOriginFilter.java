@@ -16,7 +16,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * configured browser Origin on web-auth requests to prevent same-site CSRF.
  */
 @Component
-@Order(-102)
+@Order(-103)
 public final class WebAuthOriginFilter extends OncePerRequestFilter {
     private final List<String> allowedOrigins;
 
