@@ -128,8 +128,8 @@ The following implementation slices have now been added to this PR branch. They 
 - Each authenticated API request resolves the JWT subject against the current user record, rejects missing/inactive accounts, and derives authorities from current database roles rather than stale JWT role claims.
 - A persisted user token version is included in newly issued access tokens. Password changes, account status changes, role changes, logout-all and detected refresh-token replay increment that version; the next request rejects stale access tokens.
 - Reuse of a revoked/rotated refresh token revokes all remaining refresh sessions for that account. An authenticated `POST /api/v1/auth/logout-all` endpoint revokes refresh sessions and invalidates access tokens.
-- Authentication throttling now uses a PostgreSQL atomic upsert bucket shared by backend replicas. It covers POST routes under `/api/v1/auth/**`, excluding logout endpoints, ignores caller-supplied forwarding headers, and fails closed with 503 if the limiter table is unavailable. Migration: V57.
-- Migration V58 adds `users.token_version`.
+- Authentication throttling now uses a PostgreSQL atomic upsert bucket shared by backend replicas. It covers POST routes under `/api/v1/auth/**`, excluding logout endpoints, ignores caller-supplied forwarding headers, and fails closed with 503 if the limiter table is unavailable. Migration: V63.
+- Migration V64 adds `users.token_version`.
 - Cloudflare Pages response headers now include HSTS, MIME sniffing protection, clickjacking protection, referrer policy, permissions policy, COOP and CORP. The policy preserves same-origin camera access and payment popups.
 - Trivy filesystem dependency/configuration scanning has been added alongside CodeQL and Gitleaks.
 
@@ -168,13 +168,13 @@ The Trivy scan of the earlier PR head found high/critical npm advisories. The lo
 - Mobile: brace-expansion 5.0.11, compression 1.8.2, cross-spawn 7.1.0, decode-uri-component 0.5.1, js-yaml 4.3.2, node-forge 1.4.1, shell-quote 1.11.0, source-map-js 1.2.2 and ws 7.5.14 for the v7 dependency branch.
 - Web development transitive dependencies also pin patched brace-expansion, cross-spawn and js-yaml versions.
 
-The dependency-refresh workflow regenerated the package lockfiles and ran npm CI dry-run validation successfully. This is not a substitute for a fresh Trivy scan on the final PR head; the scan must be green before merge.
+The dependency-refresh workflow regenerated the package lockfiles and ran npm CI dry-run validation successfully. The backend BOM now overrides Spring Boot 4.1.1's vulnerable Tomcat 11.0.24, Jackson 2.21.5 and Jackson 3.1.5 with patched Tomcat 11.0.25, Jackson 2.21.7 and Jackson 3.1.7; the Docker image scan must confirm the resolved runtime artifacts are clean. This is not a substitute for a fresh Trivy scan on the final PR head; the scan must be green before merge.
 
 ### Validation status
 
 The browser Origin filter has focused tests for missing/untrusted origins, allowed origins, native-client bypass and OPTIONS preflight. Backend, Docker, CodeQL and Trivy validation must be checked against the final PR head after all commits; cancelled/superseded runs are not evidence of success.
 
-Remaining operator/release gates are unchanged: configure exact Northflank trusted proxy CIDRs; apply Flyway V57/V58; use a same-site HTTPS API hostname; verify browser cookie/Origin behavior and payment concurrency in PostgreSQL staging; run ZAP and authenticated IDOR/role tests; review CSP reports; and obtain independent penetration-test evidence. No merge or production deployment is authorized by source changes alone.
+Remaining operator/release gates are unchanged: configure exact Northflank trusted proxy CIDRs; apply Flyway V63/V64; use a same-site HTTPS API hostname; verify browser cookie/Origin behavior and payment concurrency in PostgreSQL staging; run ZAP and authenticated IDOR/role tests; review CSP reports; and obtain independent penetration-test evidence. No merge or production deployment is authorized by source changes alone.
 
 
 ### Raster upload hardening
