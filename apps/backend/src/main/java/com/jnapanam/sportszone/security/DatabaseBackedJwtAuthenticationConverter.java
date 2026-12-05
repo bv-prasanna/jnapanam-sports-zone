@@ -48,6 +48,7 @@ public final class DatabaseBackedJwtAuthenticationConverter
         if (authorities.isEmpty()) {
             throw new BadCredentialsException("Account has no assigned permissions");
         }
-        return new JwtAuthenticationToken(jwt, authorities, user.getEmail());
+        // Preserve the established principal-name contract: controllers use the UUID subject.
+        return new JwtAuthenticationToken(jwt, authorities, userId.toString());
     }
 }
