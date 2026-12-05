@@ -81,3 +81,5 @@ After deployment, verify browser login, reload/session restore, token rotation, 
 ## Trusted ingress address configuration
 
 Set `APP_SECURITY_TRUSTED_PROXY_CIDRS` to the narrow, current CIDR ranges of the Northflank ingress peers that connect to the backend. Never use world-wide CIDRs. The application ignores X-Forwarded-For unless the immediate peer is trusted, then walks the forwarded chain from the right. Confirm the ingress sanitizes/appends X-Forwarded-For before enabling the production profile; missing configuration intentionally blocks startup.
+
+The shared auth limiter defaults to 10 POST attempts per minute per resolved client IP across auth/OTP/MFA/password endpoints (AUTH_RATE_LIMIT_PER_MINUTE can tune it). Standard logout remains available when throttled; logout-all is throttled.
