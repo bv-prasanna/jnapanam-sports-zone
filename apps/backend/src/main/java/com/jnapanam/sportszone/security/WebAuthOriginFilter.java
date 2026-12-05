@@ -27,9 +27,18 @@ public final class WebAuthOriginFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        if (!"web".equalsIgnoreCase(request.getHeader("X-Jnapanam-Platform"))) return true;
         if (!request.getRequestURI().startsWith("/api/v1/auth/")) return true;
-        return "OPTIONS".equalsIgnoreCase(request.getMethod());
+        if ("OPTIONS".equalsIgnoreCase(request.getMethod())) return true;
+
+        // Do not trust the client-controlled platform header as the sole signal.
+        // Browser POSTs carry Origin; refresh-cookie requests must be checked even
+        // when an attacker omits X-Jnapanam-Platform.
+        boolean browserMarker = "web".equalsIgnoreCase(request.getHeader("X-Jnapanam-Platform"));
+        boolean hasOrigin = request.getHeader("Origin") != null;
+        boolean hasRefreshCookie = request.getCookies() != null
+                && java.util.Arrays.stream(request.getCookies())
+                        .anyMatch(cookie -> "jnapanam_refresh".equals(cookie.getName()));
+        return !browserMarker && !hasOrigin && !hasRefreshCookie;
     }
 
     @Override
