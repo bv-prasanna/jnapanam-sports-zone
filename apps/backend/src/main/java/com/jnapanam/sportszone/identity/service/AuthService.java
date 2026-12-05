@@ -47,7 +47,14 @@ public class AuthService {
     @Transactional
     public TokenResponse refresh(RefreshRequest request) {
         RefreshToken stored = refreshTokens.findByTokenHash(tokens.hash(request.refreshToken())).orElseThrow(() -> new UnauthorizedException("Invalid refresh token"));
-        if (!stored.isUsable() || !stored.getUser().isActive()) throw new UnauthorizedException("Refresh token expired or revoked");
+        if (stored.getRevokedAt() != null) {
+            // A rotated token was presented again: revoke every still-live session
+            // for the account so a stolen predecessor cannot keep using its successor.
+            revokeAllSessions(stored.getUser().getId());
+            throw new UnauthorizedException("Refresh token reuse detected; all sessions have been revoked");
+        }
+        if (!stored.isUsable() || !stored.getUser().isActive())
+            throw new UnauthorizedException("Refresh token expired or account is inactive");
         if(stored.getDeviceSignatureHash()!=null){if(request.deviceSignature()==null||!stored.getDeviceSignatureHash().equals(tokens.hash(request.deviceSignature())))throw new UnauthorizedException("Device verification failed");}
         stored.revoke();
         return issueTokens(stored.getUser(),request.deviceSignature(),stored.getDeviceName());
