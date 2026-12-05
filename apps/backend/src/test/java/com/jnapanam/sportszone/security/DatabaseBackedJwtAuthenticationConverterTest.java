@@ -32,7 +32,7 @@ class DatabaseBackedJwtAuthenticationConverterTest {
         when(users.findById(id)).thenReturn(Optional.of(user));
 
         var authentication = converter.convert(jwt(id));
-        assertEquals("customer@example.test", authentication.getName());
+        assertEquals(id.toString(), authentication.getName());
         assertTrue(authentication.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_CUSTOMER")));
         verify(users).findById(id);
     }
