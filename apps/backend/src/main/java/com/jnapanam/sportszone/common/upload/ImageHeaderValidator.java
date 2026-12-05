@@ -54,6 +54,8 @@ public final class ImageHeaderValidator {
     private static Dimensions webp(byte[] b) {
         if (!ascii(b, 0, "RIFF") || !ascii(b, 8, "WEBP") || u32le(b, 4) + 8L != b.length) return null;
         int offset = 12;
+        Dimensions canvas = null;
+        Dimensions frame = null;
         while (offset + 8 <= b.length) {
             String chunk = new String(b, offset, 4, java.nio.charset.StandardCharsets.US_ASCII);
             long size = u32le(b, offset + 4);
@@ -64,23 +66,21 @@ public final class ImageHeaderValidator {
             if ("ANIM".equals(chunk) || "ANMF".equals(chunk)) return null;
             if ("VP8X".equals(chunk)) {
                 if (size < 10 || (u8(b, data) & 0x02) != 0) return null;
-                return new Dimensions(1L + u24le(b, data + 4), 1L + u24le(b, data + 7));
-            }
-            if ("VP8 ".equals(chunk)) {
+                canvas = new Dimensions(1L + u24le(b, data + 4), 1L + u24le(b, data + 7));
+            } else if ("VP8 ".equals(chunk)) {
                 if (size < 10 || u8(b, data + 3) != 0x9d || u8(b, data + 4) != 0x01
                         || u8(b, data + 5) != 0x2a) return null;
-                return new Dimensions(u16le(b, data + 6) & 0x3fff, u16le(b, data + 8) & 0x3fff);
-            }
-            if ("VP8L".equals(chunk)) {
+                frame = new Dimensions(u16le(b, data + 6) & 0x3fff, u16le(b, data + 8) & 0x3fff);
+            } else if ("VP8L".equals(chunk)) {
                 if (size < 5 || u8(b, data) != 0x2f) return null;
                 long width = 1L + (u8(b, data + 1) & 0x3f) + ((u8(b, data + 2) & 0x3f) << 6);
                 long height = 1L + ((u8(b, data + 2) >>> 6) & 0x03)
                         + (u8(b, data + 3) << 2) + ((u8(b, data + 4) & 0x0f) << 10);
-                return new Dimensions(width, height);
+                frame = new Dimensions(width, height);
             }
             offset = (int) (dataEnd + (size & 1));
         }
-        return null;
+        return canvas != null && frame != null ? canvas : frame;
     }
 
     private static boolean isStartOfFrame(int marker) {
