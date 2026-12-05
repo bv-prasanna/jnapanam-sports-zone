@@ -39,7 +39,7 @@ jobs:
         working-directory: apps/mobile
         run: |
           npm pkg set 'overrides.brace-expansion@5=5.0.11' 'overrides.brace-expansion@3=3.0.8' 'overrides.brace-expansion@2=2.1.6' 'overrides.brace-expansion@1=1.1.20'
-          npm pkg set 'overrides.compression=1.8.2' 'overrides.cross-spawn=7.1.0' 'overrides.decode-uri-component=0.5.1' 'overrides.js-yaml=4.3.2' 'overrides.node-forge=1.4.1' 'overrides.shell-quote=1.11.0' 'overrides.source-map-js=1.2.2' 'overrides.ws@7=7.5.14'
+          npm pkg set 'overrides.compression=1.8.2' 'overrides.cross-spawn=7.1.0' 'overrides.decode-uri-component=0.5.1' 'overrides.js-yaml=4.3.2' 'overrides.node-forge=1.4.1' 'overrides.shell-quote=1.11.0' 'overrides.source-map-js=1.2.2' 'overrides.ws@7=7.5.14' 'overrides.ws@8=8.23.0'
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund
       - name: Validate lockfile consistency
         run: |
