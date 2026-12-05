@@ -60,7 +60,7 @@ The security branch now includes JWT audience validation, per-request active-use
 
 **Before deploying this branch:**
 - Apply Flyway migrations V56 and V57 through the normal deployment pipeline.
-- Set `JWT_ACCESS_MINUTES=10` and verify it is no greater than 15. The source fallback is still 60; production startup intentionally rejects that fallback.
+- Verify `JWT_ACCESS_MINUTES=10` (the source fallback is now 10) and never configure it above 15.
 - Confirm the production database role can create/read/update/delete the auth rate-limit bucket table.
 - Verify auth endpoints return 429 after the configured threshold and 503 (fail closed) if the limiter table is unavailable.
 - Verify logout-all and refresh-token replay invalidate both refresh sessions and already-issued access tokens.
