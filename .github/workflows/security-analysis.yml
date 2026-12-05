@@ -27,8 +27,16 @@ jobs:
         uses: github/codeql-action/init@v3
         with:
           languages: ${{ matrix.language }}
-      - name: Autobuild
-        uses: github/codeql-action/autobuild@v3
+      - name: Set up Java 21
+        if: matrix.language == 'java-kotlin'
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Build backend for CodeQL
+        if: matrix.language == 'java-kotlin'
+        run: mvn -B -f apps/backend/pom.xml -DskipTests package
       - name: Analyze
         uses: github/codeql-action/analyze@v3
         with:
