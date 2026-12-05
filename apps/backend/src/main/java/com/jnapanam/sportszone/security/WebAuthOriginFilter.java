@@ -39,9 +39,9 @@ public final class WebAuthOriginFilter extends OncePerRequestFilter {
         if (origin == null || origin.isBlank() || !allowedOrigins.contains(origin)) {
             response.setStatus(HttpServletResponse.SC_FORBIDDEN);
             response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
-            response.getWriter().write("{\\"type\\":\\"about:blank\\",\\"title\\":\\"Forbidden\\","
-                    + "\\"status\\":403,\\"code\\":\\"WEB_AUTH_ORIGIN_REJECTED\\","
-                    + "\\"detail\\":\\"This browser origin is not allowed to use authentication cookies.\\"}");
+            response.getWriter().write("{\"type\":\"about:blank\",\"title\":\"Forbidden\","
+                    + "\"status\":403,\"code\":\"WEB_AUTH_ORIGIN_REJECTED\","
+                    + "\"detail\":\"This browser origin is not allowed to use authentication cookies.\"}");
             return;
         }
         chain.doFilter(request, response);
