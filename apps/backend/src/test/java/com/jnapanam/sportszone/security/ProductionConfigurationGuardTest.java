@@ -14,7 +14,8 @@ class ProductionConfigurationGuardTest {
         var env = new MockEnvironment()
                 .withProperty("app.security.test-otp-enabled", Boolean.toString(testOtp))
                 .withProperty("app.security.expose-development-reset-token", "false")
-                .withProperty("spring.datasource.password", dbPassword)\n                .withProperty("app.security.trusted-proxy-cidrs", "10.0.0.0/24");
+                .withProperty("spring.datasource.password", dbPassword)
+                .withProperty("app.security.trusted-proxy-cidrs", "10.0.0.0/24");
         return new ProductionConfigurationGuard(
                 new SecurityProperties("VGhpcy1pcy1hLXN0cm9uZy1ub24tZGV2ZWxvcG1lbnQtc2VjcmV0LTAxMjM0NTY=", accessMinutes, 30),
                 new PaymentProperties(provider, keyId, keySecret, webhookSecret, "INR"),
