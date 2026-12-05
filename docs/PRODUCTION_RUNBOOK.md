@@ -62,7 +62,7 @@ Schedule `scripts/production-backup.sh` daily with DB_URL and credentials inject
 ## Authentication hardening rollout notes
 
 - Apply Flyway V56 (shared auth rate-limit buckets) and V57 (user token version) before routing traffic to the new application revision.
-- Set `JWT_ACCESS_MINUTES=10`; values above 15 are rejected by the production guard. Do not rely on the current source fallback of 60.
+- The source default is 10 minutes. Keep `JWT_ACCESS_MINUTES=10`; values above 15 are rejected by the production guard.
 - Verify the database account can maintain `auth_rate_limit_buckets`. Auth requests fail closed with HTTP 503 if the shared limiter cannot be updated.
 - Watch for `AUTH_RATE_LIMITED` (429) and `AUTH_LIMITER_UNAVAILABLE` (503) rates after rollout.
 - Existing access tokens without `tokenVersion` will be rejected; communicate that users may need to sign in again.
