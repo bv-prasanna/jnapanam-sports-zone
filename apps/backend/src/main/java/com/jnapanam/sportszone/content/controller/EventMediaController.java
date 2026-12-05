@@ -2,6 +2,7 @@ package com.jnapanam.sportszone.content.controller;
 
 import com.jnapanam.sportszone.common.exception.BadRequestException;
 import com.jnapanam.sportszone.common.exception.NotFoundException;
+import com.jnapanam.sportszone.common.upload.ImageHeaderValidator;
 import java.io.IOException;
 import java.util.Map;
 import java.util.UUID;
@@ -31,6 +32,7 @@ public class EventMediaController {
         // Validate actual file signatures rather than trusting multipart content-type or filename.
         String type = detectedType(bytes);
         if (type == null) throw new BadRequestException("Only JPG, PNG and WebP images are supported");
+        if (!ImageHeaderValidator.isSafeImage(bytes, type)) throw new BadRequestException("Image dimensions or encoding are not supported");
         UUID id = UUID.randomUUID();
         jdbc.update("insert into event_media_images(id,data,content_type,byte_size) values (?, ?, ?, ?)",
                 id, bytes, type, bytes.length);
