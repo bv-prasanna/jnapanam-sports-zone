@@ -92,3 +92,8 @@ For browser requests marked `X-Jnapanam-Platform: web`, every `/api/v1/auth/**` 
 ## Dependency remediation
 
 The security branch updates the web and mobile npm lockfiles to patched dependency versions. Run the final Trivy filesystem scan and verify the final lockfile versions before release. The lockfile refresh automation is scoped to the security branch and must not be used to bypass dependency review or the CI quality gates.
+
+
+## Image upload constraints
+
+Profile photos remain limited to 5 MB and event images to 2 MB. Both endpoints validate file signatures and image headers; dimensions are capped at 4096 × 4096 and 16,777,216 total pixels, and animated WebP is rejected. Keep these limits in place. Public image responses must retain `X-Content-Type-Options: nosniff`. Current validation does not include malware scanning or full decode/re-encode.
