@@ -29,9 +29,21 @@ public class AuthController {
         }
         return ResponseEntity.status(HttpStatus.CREATED).body(auth.register(request));
     }
-    @PostMapping("/login") TokenResponse login(@Valid @RequestBody LoginRequest request) { return auth.login(request); }
-    @PostMapping("/refresh") TokenResponse refresh(@Valid @RequestBody RefreshRequest request) { return auth.refresh(request); }
-    @PostMapping("/logout") ResponseEntity<Void> logout(@Valid @RequestBody RefreshRequest request) { auth.logout(request); return ResponseEntity.noContent().build(); }
+    @PostMapping("/login") TokenResponse login(@Valid @RequestBody LoginRequest request) { return WebRefreshCookieSupport.forCurrentClient(auth.login(request)); }
+    @PostMapping("/refresh") TokenResponse refresh(@RequestBody(required = false) RefreshRequest request) {
+        String refreshToken = WebRefreshCookieSupport.refreshToken(request);
+        if (refreshToken == null || refreshToken.isBlank())
+            throw new com.jnapanam.sportszone.common.exception.UnauthorizedException("Refresh token is missing");
+        String deviceSignature = request == null ? null : request.deviceSignature();
+        return WebRefreshCookieSupport.forCurrentClient(auth.refresh(new RefreshRequest(refreshToken, deviceSignature)));
+    }
+    @PostMapping("/logout") ResponseEntity<Void> logout(@RequestBody(required = false) RefreshRequest request) {
+        String refreshToken = WebRefreshCookieSupport.refreshToken(request);
+        if (refreshToken != null && !refreshToken.isBlank())
+            auth.logout(new RefreshRequest(refreshToken, request == null ? null : request.deviceSignature()));
+        WebRefreshCookieSupport.clearForCurrentClient();
+        return ResponseEntity.noContent().build();
+    }
     @PostMapping("/logout-all")
     ResponseEntity<Void> logoutAll(@AuthenticationPrincipal Jwt jwt) {
         auth.logoutAll(UUID.fromString(jwt.getSubject()));
