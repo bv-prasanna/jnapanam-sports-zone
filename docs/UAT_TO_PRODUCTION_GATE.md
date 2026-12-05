@@ -52,3 +52,20 @@ The production startup guard on the security hardening branch enforces JWT lifet
 - Failed backup restore, critical/high unreviewed dependency/security findings, or untested rollback.
 
 Passing source tests or a successful health check alone does not authorize production release.
+
+
+## Security hardening PR continuation (2026-12-05)
+
+The security branch now includes JWT audience validation, per-request active-user/current-role resolution, token-version revocation, refresh-token replay containment, authenticated logout-all, a PostgreSQL shared atomic authentication throttle (V56), token-version migration (V57), Cloudflare Pages security headers and Trivy filesystem scanning.
+
+**Before deploying this branch:**
+- Apply Flyway migrations V56 and V57 through the normal deployment pipeline.
+- Set `JWT_ACCESS_MINUTES=10` and verify it is no greater than 15. The source fallback is still 60; production startup intentionally rejects that fallback.
+- Confirm the production database role can create/read/update/delete the auth rate-limit bucket table.
+- Verify auth endpoints return 429 after the configured threshold and 503 (fail closed) if the limiter table is unavailable.
+- Verify logout-all and refresh-token replay invalidate both refresh sessions and already-issued access tokens.
+- Expect existing access tokens without the token-version claim to be rejected after deployment; plan a controlled re-authentication window.
+- Confirm Cloudflare Pages actually serves the new `public/_headers` rules on the deployed custom domain.
+- Do not approve production until browser refresh-token storage is migrated from localStorage to HttpOnly Secure SameSite cookies (or an equivalent BFF), CSP is validated, and the remaining staging security checks are recorded.
+
+The PR is not a penetration-test certification. Trivy, CodeQL and Gitleaks must all pass, and an authenticated DAST / independent security review remains a release requirement.
