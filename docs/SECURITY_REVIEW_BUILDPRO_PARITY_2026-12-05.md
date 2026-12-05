@@ -182,3 +182,8 @@ Remaining operator/release gates are unchanged: configure exact Northflank trust
 Profile-photo and event-image uploads now validate image container headers and declared dimensions before database persistence. The validator caps width and height at 4096 pixels and total pixels at 16,777,216, checks PNG IHDR length and JPEG frame headers, validates WebP RIFF/chunk boundaries and dimensions, and rejects animated WebP. Existing file-size ceilings and magic-byte checks remain. Public profile-photo responses now include `X-Content-Type-Options: nosniff`; event images already set this header.
 
 This is a bounded-header validation control, not malware scanning or full decode/re-encode. Those remain release follow-ups if the product requires arbitrary user-supplied images at scale; keep strict size/pixel limits and monitor storage/decoder behavior.
+
+
+### MFA challenge abuse controls
+
+MFA challenge rows are now locked during verification. A persistent per-challenge counter allows at most five incorrect code attempts; the fifth failure consumes the challenge, and the failed-attempt update is configured to commit rather than roll back with the authentication error. Re-sending a challenge is subject to a 60-second per-account cooldown. Migration V65 adds the counter and challenge-send timestamp. These controls complement the shared per-IP authentication throttle; staging must verify concurrent attempts and challenge reissue behavior.
