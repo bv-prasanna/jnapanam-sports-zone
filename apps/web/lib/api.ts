@@ -91,7 +91,7 @@ async function refreshAccess(): Promise<string | null> {
     headers: { "Content-Type": "application/json", "X-Jnapanam-Platform": "web" },
     body: legacyRefreshToken ? JSON.stringify({ refreshToken: legacyRefreshToken }) : undefined,
   }).then(async response => {
-    if (response.status === 401 || response.status === 403) { expireSession(); return null; }
+    if (response.status === 401 || response.status === 403) { if (legacyRefreshToken || accessToken) expireSession(); return null; }
     if (!response.ok) throw new ApiError(response.status, "Sign-in service temporarily unavailable. Please retry.");
     const tokens = await response.json() as TokenResponse; saveTokens(tokens); return tokens.accessToken;
   }).finally(() => { refreshPromise = null; });
