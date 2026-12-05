@@ -56,8 +56,9 @@ public final class TrustedClientAddressResolver {
             try {
                 byte[] bytes = InetAddress.getByName(address).getAddress();
                 int bits = parts.length == 1 ? bytes.length * 8 : Integer.parseInt(parts[1]);
-                if (parts.length > 2 || bits < 0 || bits > bytes.length * 8)
-                    throw new IllegalArgumentException("Invalid trusted proxy CIDR");
+                int minimumPrefix = bytes.length == 4 ? 8 : 16;
+                if (parts.length > 2 || bits < minimumPrefix || bits > bytes.length * 8)
+                    throw new IllegalArgumentException("Invalid or overly broad trusted proxy CIDR");
                 result.add(new Cidr(bytes, bits));
             } catch (Exception failure) {
                 throw new IllegalArgumentException("Invalid trusted proxy CIDR", failure);
