@@ -6,6 +6,9 @@ import static org.mockito.Mockito.*;
 
 import com.jnapanam.sportszone.common.exception.BadRequestException;
 import com.jnapanam.sportszone.common.exception.NotFoundException;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import javax.imageio.ImageIO;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
@@ -70,17 +73,17 @@ class EventMediaControllerTest {
 
     @Test
     void uploadAcceptsPngBySignatureAndPersistsDetectedType() throws Exception {
-        assertUpload(new byte[] {(byte) 137, 80, 78, 71, 13, 10, 26, 10, 1}, "image/png");
+        assertUpload(image("png"), "image/png");
     }
 
     @Test
     void uploadAcceptsJpegBySignature() throws Exception {
-        assertUpload(new byte[] {(byte) 255, (byte) 216, (byte) 255, 1}, "image/jpeg");
+        assertUpload(image("jpg"), "image/jpeg");
     }
 
     @Test
     void uploadAcceptsWebpBySignature() throws Exception {
-        assertUpload(new byte[] {82, 73, 70, 70, 1, 2, 3, 4, 87, 69, 66, 80}, "image/webp");
+        assertUpload(webpHeader(), "image/webp");
     }
 
     @Test
@@ -106,6 +109,32 @@ class EventMediaControllerTest {
         assertEquals("nosniff", response.getHeaders().getFirst("X-Content-Type-Options"));
         assertTrue(response.getHeaders().getCacheControl().contains("public"));
         assertTrue(response.getHeaders().getCacheControl().contains("604800"));
+    }
+
+
+    private static byte[] image(String format) throws Exception {
+        var output = new ByteArrayOutputStream();
+        assertTrue(ImageIO.write(new BufferedImage(16, 16, BufferedImage.TYPE_INT_RGB), format, output));
+        return output.toByteArray();
+    }
+
+    private static byte[] webpHeader() {
+        byte[] b = new byte[30];
+        putAscii(b, 0, "RIFF"); put32le(b, 4, 22); putAscii(b, 8, "WEBP");
+        putAscii(b, 12, "VP8X"); put32le(b, 16, 10);
+        put24le(b, 24, 319); put24le(b, 27, 239);
+        return b;
+    }
+
+    private static void putAscii(byte[] b, int offset, String value) {
+        System.arraycopy(value.getBytes(java.nio.charset.StandardCharsets.US_ASCII), 0, b, offset, value.length());
+    }
+    private static void put32le(byte[] b, int offset, int value) {
+        b[offset]=(byte)value; b[offset+1]=(byte)(value>>>8);
+        b[offset+2]=(byte)(value>>>16); b[offset+3]=(byte)(value>>>24);
+    }
+    private static void put24le(byte[] b, int offset, int value) {
+        b[offset]=(byte)value; b[offset+1]=(byte)(value>>>8); b[offset+2]=(byte)(value>>>16);
     }
 
     private void assertUpload(byte[] bytes, String expectedType) throws Exception {
