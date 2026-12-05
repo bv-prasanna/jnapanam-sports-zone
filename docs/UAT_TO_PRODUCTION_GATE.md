@@ -73,3 +73,7 @@ The PR is not a penetration-test certification. Trivy, CodeQL and Gitleaks must 
 
 ### Browser refresh-cookie verification
 The browser now identifies itself with `X-Jnapanam-Platform: web`. Login and verified registration return the access token in JSON but set the refresh token as an HttpOnly, Secure (outside localhost), SameSite=Lax cookie scoped to `/api/v1/auth`. Refresh and logout can consume that cookie. Verify the cookie is not readable by JavaScript, is sent on credentialed same-site API calls, rotates on refresh, clears on logout/logout-all, and is never returned in the web JSON response. Native Android/iOS clients retain the JSON refresh-token contract and Expo SecureStore storage. The browser performs a one-time migration of an existing localStorage refresh token to the cookie and removes the old localStorage value.
+
+
+- Configure `APP_SECURITY_TRUSTED_PROXY_CIDRS` with the exact trusted Northflank ingress/proxy CIDRs. Do not use `0.0.0.0/0` or `::/0`. The production guard now refuses to start without this setting.
+- Test that a spoofed X-Forwarded-For from an untrusted peer is ignored and that the real client IP is resolved only through the trusted proxy chain.
