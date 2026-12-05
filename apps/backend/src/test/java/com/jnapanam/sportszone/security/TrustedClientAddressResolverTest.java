@@ -41,5 +41,7 @@ class TrustedClientAddressResolverTest {
     @Test void rejectsInvalidTrustedProxyConfigurationAtStartup() {
         assertThrows(IllegalArgumentException.class,
                 () -> new TrustedClientAddressResolver("not-a-cidr"));
+        assertThrows(IllegalArgumentException.class,
+                () -> new TrustedClientAddressResolver("0.0.0.0/0"));
     }
 }
