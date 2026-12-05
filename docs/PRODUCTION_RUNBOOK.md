@@ -61,7 +61,7 @@ Schedule `scripts/production-backup.sh` daily with DB_URL and credentials inject
 
 ## Authentication hardening rollout notes
 
-- Apply Flyway V57 (shared auth rate-limit buckets) and V58 (user token version) before routing traffic to the new application revision.
+- Apply Flyway V63 (shared auth rate-limit buckets) and V64 (user token version) before routing traffic to the new application revision.
 - The source default is 10 minutes. Keep `JWT_ACCESS_MINUTES=10`; values above 15 are rejected by the production guard.
 - Verify the database account can maintain `auth_rate_limit_buckets`. Auth requests fail closed with HTTP 503 if the shared limiter cannot be updated.
 - Watch for `AUTH_RATE_LIMITED` (429) and `AUTH_LIMITER_UNAVAILABLE` (503) rates after rollout.
@@ -91,7 +91,7 @@ For browser requests marked `X-Jnapanam-Platform: web`, every `/api/v1/auth/**` 
 
 ## Dependency remediation
 
-The security branch updates the web and mobile npm lockfiles to patched dependency versions. Run the final Trivy filesystem scan and verify the final lockfile versions before release. The lockfile refresh automation is scoped to the security branch and must not be used to bypass dependency review or the CI quality gates.
+The security branch updates the web and mobile npm lockfiles to patched dependency versions and overrides vulnerable backend Jackson 2/Jackson 3/Tomcat BOM versions. Confirm the resolved packaged JAR versions with the final Trivy image scan. Run the final Trivy filesystem scan and verify the final lockfile versions before release. The lockfile refresh automation is scoped to the security branch and must not be used to bypass dependency review or the CI quality gates.
 
 
 ## Image upload constraints
