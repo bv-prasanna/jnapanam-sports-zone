@@ -99,6 +99,7 @@ public class ProfilePhotoController {
         StoredPhoto photo=photos.get(0);
         if(!extension.equals(EXTENSIONS.get(photo.mediaType())))throw new NotFoundException("Photo not found");
         return ResponseEntity.ok()
+            .header("X-Content-Type-Options", "nosniff")
             .cacheControl(CacheControl.noCache())
             .contentType(MediaType.parseMediaType(photo.mediaType()))
             .contentLength(photo.data().length)
