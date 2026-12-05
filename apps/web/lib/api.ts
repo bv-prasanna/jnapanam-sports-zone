@@ -72,7 +72,8 @@ async function apiResponseError(response: Response,path:string):Promise<ApiError
 function saveTokens(tokens: TokenResponse) {
   accessToken = tokens.accessToken;
   sessionExpiryPublished = false;
-  if (typeof window !== "undefined") localStorage.setItem(REFRESH_KEY, tokens.refreshToken);
+  // Browser refresh credentials are HttpOnly cookies; remove any legacy JS-readable token.
+  if (typeof window !== "undefined") localStorage.removeItem(REFRESH_KEY);
 }
 
 export function clearSession() {
@@ -83,10 +84,12 @@ export function clearSession() {
 async function refreshAccess(): Promise<string | null> {
   assertApiBaseUrlConfigured();
   if (typeof window === "undefined") return null;
-  const refreshToken = localStorage.getItem(REFRESH_KEY);
-  if (!refreshToken) return null;
+  const legacyRefreshToken = localStorage.getItem(REFRESH_KEY);
   if (!refreshPromise) refreshPromise = fetchSafe(`${API_BASE_URL}/api/v1/auth/refresh`, {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ refreshToken }),
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json", "X-Jnapanam-Platform": "web" },
+    body: legacyRefreshToken ? JSON.stringify({ refreshToken: legacyRefreshToken }) : undefined,
   }).then(async response => {
     if (response.status === 401 || response.status === 403) { expireSession(); return null; }
     if (!response.ok) throw new ApiError(response.status, "Sign-in service temporarily unavailable. Please retry.");
@@ -123,18 +126,19 @@ export async function api<T>(path: string, init: RequestInit = {}, retry = true)
   // validates a supplied token even when the endpoint itself is permitAll().
   const publicAuthPath = ["/api/v1/auth/login", "/api/v1/auth/register", "/api/v1/auth/logout"].includes(path)
     || path.startsWith("/api/v1/auth/otp/") || path.startsWith("/api/v1/auth/password/");
+  headers.set("X-Jnapanam-Platform", "web");
   if (publicAuthPath) {
     headers.delete("Authorization");
   } else if (accessToken) {
     headers.set("Authorization", `Bearer ${accessToken}`);
   }
   await attachEventLocation(headers, init.method || "GET");
-  let response = await fetchSafe(`${API_BASE_URL}${path}`, { ...init, headers });
+  let response = await fetchSafe(`${API_BASE_URL}${path}`, { ...init, headers, credentials: "include" });
   if (response.status === 401 && retry && !publicAuthPath) {
     const renewed = await refreshAccess();
     if (renewed) {
       headers.set("Authorization", `Bearer ${renewed}`);
-      response = await fetchSafe(`${API_BASE_URL}${path}`, { ...init, headers });
+      response = await fetchSafe(`${API_BASE_URL}${path}`, { ...init, headers, credentials: "include" });
     }
   }
   // A 403 is a permissions issue; only a 401 after attempted refresh expires login.
@@ -155,7 +159,7 @@ export async function api<T>(path: string, init: RequestInit = {}, retry = true)
 export async function apiBlob(path:string):Promise<Blob>{
   assertApiBaseUrlConfigured();
   let jwt=accessToken || await refreshAccess();
-  const request=()=>fetchSafe(`${API_BASE_URL}${path}`,{headers:jwt?{Authorization:`Bearer ${jwt}`}:{}});
+  const request=()=>fetchSafe(`${API_BASE_URL}${path}`,{credentials:"include",headers:{"X-Jnapanam-Platform":"web",...(jwt?{Authorization:`Bearer ${jwt}`}:{})}});
   let response=await request();
   if(response.status===401){jwt=await refreshAccess();if(jwt)response=await request();}
   if(response.status===401){expireSession();throw new ApiError(401,"Session expired. Please sign in again.");}
@@ -181,15 +185,14 @@ export async function register(payload: { fullName: string; email: string; mobil
 
 export async function restoreSession() { return (await refreshAccess()) ? api<User>("/api/v1/profile/me") : null; }
 export async function logout() {
-  const refreshToken = typeof window === "undefined" ? null : localStorage.getItem(REFRESH_KEY);
-  if (refreshToken) await api<void>("/api/v1/auth/logout", { method: "POST", body: JSON.stringify({ refreshToken }) }).catch(() => undefined);
+  await api<void>("/api/v1/auth/logout", { method: "POST" }).catch(() => undefined);
   clearSession();
 }
 
 
 export async function apiDocument(path:string):Promise<Blob>{
   assertApiBaseUrlConfigured();
-  const request=async(token:string|null)=>fetchSafe(`${API_BASE_URL}${path}`,{headers:token?{Authorization:`Bearer ${token}`}:{}});
+  const request=async(token:string|null)=>fetchSafe(`${API_BASE_URL}${path}`,{credentials:"include",headers:{"X-Jnapanam-Platform":"web",...(token?{Authorization:`Bearer ${token}`}:{})}});
   let response=await request(accessToken);
   if(response.status===401){const token=await refreshAccess();if(token)response=await request(token);}
   if(response.status===401){expireSession();throw new ApiError(401,"Session expired. Please sign in again.");}
