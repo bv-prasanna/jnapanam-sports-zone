@@ -69,3 +69,7 @@ The security branch now includes JWT audience validation, per-request active-use
 - Do not approve production until browser refresh-token storage is migrated from localStorage to HttpOnly Secure SameSite cookies (or an equivalent BFF), CSP is validated, and the remaining staging security checks are recorded.
 
 The PR is not a penetration-test certification. Trivy, CodeQL and Gitleaks must all pass, and an authenticated DAST / independent security review remains a release requirement.
+
+
+### Browser refresh-cookie verification
+The browser now identifies itself with `X-Jnapanam-Platform: web`. Login and verified registration return the access token in JSON but set the refresh token as an HttpOnly, Secure (outside localhost), SameSite=Lax cookie scoped to `/api/v1/auth`. Refresh and logout can consume that cookie. Verify the cookie is not readable by JavaScript, is sent on credentialed same-site API calls, rotates on refresh, clears on logout/logout-all, and is never returned in the web JSON response. Native Android/iOS clients retain the JSON refresh-token contract and Expo SecureStore storage. The browser performs a one-time migration of an existing localStorage refresh token to the cookie and removes the old localStorage value.
