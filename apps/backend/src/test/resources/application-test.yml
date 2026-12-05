@@ -39,3 +39,7 @@ app:
   mail:
     host: localhost
     port: 2525
+
+logging:
+  level:
+    com.jnapanam.sportszone.common.exception.GlobalExceptionHandler: DEBUG
