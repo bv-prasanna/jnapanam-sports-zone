@@ -30,7 +30,7 @@ public class AuthController {
         if (!legacyRegistrationAllowed) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Use verified mobile registration");
         }
-        return ResponseEntity.status(HttpStatus.CREATED).body(auth.register(request));
+        return ResponseEntity.status(HttpStatus.CREATED).body(WebRefreshCookieSupport.forCurrentClient(auth.register(request)));
     }
     @PostMapping("/login") TokenResponse login(@Valid @RequestBody LoginRequest request) { return WebRefreshCookieSupport.forCurrentClient(auth.login(request)); }
     @PostMapping("/refresh") TokenResponse refresh(@RequestBody(required = false) RefreshRequest request) {
