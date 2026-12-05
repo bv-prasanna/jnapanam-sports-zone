@@ -370,7 +370,7 @@ public class PaymentService {
                 result = "UNMATCHED";
             } else {
                 final String capturedPaymentId = providerPaymentId;
-                var order = orders.findByProviderOrderId(providerOrderId);
+                var order = orders.findLockedByProviderOrderId(providerOrderId);
                 if (order.isEmpty()) {
                     result = "UNMATCHED";
                 } else if (order.get().getStatus() == PaymentStatus.CREATED) {
@@ -415,7 +415,7 @@ public class PaymentService {
             providerPaymentId = safeIdentifier(entity.path("payment_id").asText(null));
             if ("refund.processed".equals(type) || "refund.failed".equals(type)) {
                 var match = objectId == null ? Optional.<PaymentRefund>empty()
-                        : refunds.findByProviderRefundId(objectId);
+                        : refunds.findLockedByProviderRefundId(objectId);
                 if (match.isEmpty()) {
                     result = recurringWebhooks==null?"UNMATCHED":recurringWebhooks.refund(type,json.path("payload"));
                 } else {
