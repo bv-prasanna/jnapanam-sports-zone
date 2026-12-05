@@ -95,8 +95,6 @@ public class GlobalExceptionHandler {
                     "UNHANDLED_"+ex.getClass().getSimpleName().replaceAll("[^A-Za-z0-9]","").toUpperCase(java.util.Locale.ROOT));
         }
         LOG.error("Unhandled API exception class={} correlationId={}",ex.getClass().getSimpleName(),reference);
-        // Detailed diagnostics are emitted only when the test profile explicitly enables DEBUG.
-        if (LOG.isDebugEnabled()) LOG.debug("Unhandled API exception diagnostic correlationId={}", reference, ex);
         return problem(HttpStatus.INTERNAL_SERVER_ERROR,
                 "Something went wrong. Please try again or contact support.");
     }
