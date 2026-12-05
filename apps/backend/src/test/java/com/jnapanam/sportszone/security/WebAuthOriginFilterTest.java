@@ -1,0 +1,50 @@
+package com.jnapanam.sportszone.security;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+
+class WebAuthOriginFilterTest {
+    private final WebAuthOriginFilter filter = new WebAuthOriginFilter(
+            new CorsProperties(List.of("https://jnapanam.in")));
+
+    @Test void rejectsMissingOrUntrustedOriginForBrowserAuthRequests() throws Exception {
+        for (String origin : new String[]{null, "https://evil.jnapanam.in"}) {
+            var request = new MockHttpServletRequest("POST", "/api/v1/auth/refresh");
+            request.addHeader("X-Jnapanam-Platform", "web");
+            if (origin != null) request.addHeader("Origin", origin);
+            var response = new MockHttpServletResponse();
+            filter.doFilter(request, response, (req, res) -> fail("untrusted origin must not reach auth handler"));
+            assertEquals(403, response.getStatus());
+            assertTrue(response.getContentAsString().contains("WEB_AUTH_ORIGIN_REJECTED"));
+        }
+    }
+
+    @Test void allowsConfiguredBrowserOrigin() throws Exception {
+        var request = new MockHttpServletRequest("POST", "/api/v1/auth/refresh");
+        request.addHeader("X-Jnapanam-Platform", "web");
+        request.addHeader("Origin", "https://jnapanam.in");
+        var response = new MockHttpServletResponse();
+        var reached = new boolean[1];
+        filter.doFilter(request, response, (req, res) -> reached[0] = true);
+        assertTrue(reached[0]);
+    }
+
+    @Test void doesNotApplyBrowserCookieOriginRuleToNativeClientsOrPreflight() throws Exception {
+        var nativeRequest = new MockHttpServletRequest("POST", "/api/v1/auth/login");
+        nativeRequest.addHeader("X-Jnapanam-Platform", "mobile");
+        var nativeReached = new boolean[1];
+        filter.doFilter(nativeRequest, new MockHttpServletResponse(), (req, res) -> nativeReached[0] = true);
+        assertTrue(nativeReached[0]);
+
+        var preflight = new MockHttpServletRequest("OPTIONS", "/api/v1/auth/refresh");
+        preflight.addHeader("X-Jnapanam-Platform", "web");
+        var preflightReached = new boolean[1];
+        filter.doFilter(preflight, new MockHttpServletResponse(), (req, res) -> preflightReached[0] = true);
+        assertTrue(preflightReached[0]);
+    }
+}
