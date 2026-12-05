@@ -24,6 +24,7 @@ class ImageHeaderValidatorTest {
         byte[] signature = {(byte) 137, 80, 78, 71, 13, 10, 26, 10};
         System.arraycopy(signature, 0, png, 0, signature.length);
         System.arraycopy("IHDR".getBytes(java.nio.charset.StandardCharsets.US_ASCII), 0, png, 12, 4);
+        put32be(png, 8, 13);
         put32be(png, 16, 100_000);
         put32be(png, 20, 100_000);
         assertFalse(ImageHeaderValidator.isSafeImage(png, "image/png"));
