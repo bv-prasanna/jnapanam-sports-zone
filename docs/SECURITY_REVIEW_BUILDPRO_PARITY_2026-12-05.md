@@ -145,3 +145,6 @@ Web refresh-token storage has now been changed to HttpOnly, Secure (non-localhos
 
 
 The shared auth limiter now resolves client IPs through `TrustedClientAddressResolver`: X-Forwarded-For is used only when the immediate peer belongs to an explicitly configured trusted ingress CIDR. CIDRs are validated and overly broad ranges are rejected. In production the startup guard requires `APP_SECURITY_TRUSTED_PROXY_CIDRS`; without it, the service will not start under the production profile. Configure only the actual Northflank ingress/proxy ranges, and confirm the ingress overwrites/appends the forwarding chain correctly.
+
+
+Razorpay webhook fulfillment now takes pessimistic database row locks for the matched provider order and refund before applying capture/refund state transitions. This serializes concurrent event deliveries for the same financial object and reduces double-fulfilment/double-refund notification races. CI and PostgreSQL concurrency tests remain required before closing this control.
