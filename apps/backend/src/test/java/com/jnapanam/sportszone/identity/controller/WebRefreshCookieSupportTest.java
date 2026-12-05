@@ -59,9 +59,17 @@ class WebRefreshCookieSupportTest {
         RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request, response));
 
         assertEquals("cookie-refresh", WebRefreshCookieSupport.refreshToken(null));
-        assertEquals("body-refresh", WebRefreshCookieSupport.refreshToken(
+        assertEquals("cookie-refresh", WebRefreshCookieSupport.refreshToken(
                 new RefreshRequest("body-refresh", null)));
         WebRefreshCookieSupport.clearForCurrentClient();
         assertTrue(response.getHeader("Set-Cookie").contains("Max-Age=0"));
+
+        var legacyRequest = new MockHttpServletRequest("POST", "/api/v1/auth/refresh");
+        legacyRequest.setServerName("api.jnapanam.in");
+        legacyRequest.addHeader("X-Jnapanam-Platform", "web");
+        RequestContextHolder.setRequestAttributes(
+                new ServletRequestAttributes(legacyRequest, new MockHttpServletResponse()));
+        assertEquals("body-refresh", WebRefreshCookieSupport.refreshToken(
+                new RefreshRequest("body-refresh", null)));
     }
 }
