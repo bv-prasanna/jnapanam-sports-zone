@@ -20,7 +20,7 @@ class AuthRateLimitFilterTest {
 
     @Test
     void forgedForwardedForCannotBypassLoginRateLimit() throws Exception {
-        AuthRateLimitFilter filter = new AuthRateLimitFilter(jdbcWithCounts(1, 2, 3, 4, 5, 6), 5);
+        AuthRateLimitFilter filter = new AuthRateLimitFilter(jdbcWithCounts(1, 2, 3, 4, 5, 6), new TrustedClientAddressResolver(""), 5);
         AtomicInteger passed = new AtomicInteger();
         for (int i = 0; i < 6; i++) {
             var request = new MockHttpServletRequest("POST", "/api/v1/auth/login");
@@ -47,7 +47,7 @@ class AuthRateLimitFilterTest {
 
     @Test
     void rateLimiterCoversSensitiveAuthRoutesAndExcludesLogoutAndUnrelatedRoutes() {
-        var filter = new AuthRateLimitFilter(mock(JdbcTemplate.class), 5);
+        var filter = new AuthRateLimitFilter(mock(JdbcTemplate.class), new TrustedClientAddressResolver(""), 5);
         assertFalse(filter.shouldNotFilter(new MockHttpServletRequest("POST", "/api/v1/auth/login")));
         assertFalse(filter.shouldNotFilter(new MockHttpServletRequest("POST", "/api/v1/auth/refresh")));
         assertFalse(filter.shouldNotFilter(new MockHttpServletRequest("POST", "/api/v1/auth/otp/verify")));
@@ -62,7 +62,7 @@ class AuthRateLimitFilterTest {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
         when(jdbc.queryForObject(anyString(), eq(Integer.class), any(Object[].class)))
                 .thenThrow(new org.springframework.dao.DataAccessResourceFailureException("database unavailable"));
-        AuthRateLimitFilter filter = new AuthRateLimitFilter(jdbc, 5);
+        AuthRateLimitFilter filter = new AuthRateLimitFilter(jdbc, new TrustedClientAddressResolver(""), 5);
         var request = new MockHttpServletRequest("POST", "/api/v1/auth/login");
         request.setRemoteAddr("192.0.2.15");
         var response = new MockHttpServletResponse();
