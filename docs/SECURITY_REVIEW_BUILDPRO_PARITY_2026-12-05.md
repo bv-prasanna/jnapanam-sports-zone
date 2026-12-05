@@ -128,8 +128,8 @@ The following implementation slices have now been added to this PR branch. They 
 - Each authenticated API request resolves the JWT subject against the current user record, rejects missing/inactive accounts, and derives authorities from current database roles rather than stale JWT role claims.
 - A persisted user token version is included in newly issued access tokens. Password changes, account status changes, role changes, logout-all and detected refresh-token replay increment that version; the next request rejects stale access tokens.
 - Reuse of a revoked/rotated refresh token revokes all remaining refresh sessions for that account. An authenticated `POST /api/v1/auth/logout-all` endpoint revokes refresh sessions and invalidates access tokens.
-- Authentication throttling now uses a PostgreSQL atomic upsert bucket shared by backend replicas. It covers POST routes under `/api/v1/auth/**`, excluding logout endpoints, ignores caller-supplied forwarding headers, and fails closed with 503 if the limiter table is unavailable. Migration: V56.
-- Migration V57 adds `users.token_version`.
+- Authentication throttling now uses a PostgreSQL atomic upsert bucket shared by backend replicas. It covers POST routes under `/api/v1/auth/**`, excluding logout endpoints, ignores caller-supplied forwarding headers, and fails closed with 503 if the limiter table is unavailable. Migration: V57.
+- Migration V58 adds `users.token_version`.
 - Cloudflare Pages response headers now include HSTS, MIME sniffing protection, clickjacking protection, referrer policy, permissions policy, COOP and CORP. The policy preserves same-origin camera access and payment popups.
 - Trivy filesystem dependency/configuration scanning has been added alongside CodeQL and Gitleaks.
 
@@ -174,4 +174,4 @@ The dependency-refresh workflow regenerated the package lockfiles and ran npm CI
 
 The browser Origin filter has focused tests for missing/untrusted origins, allowed origins, native-client bypass and OPTIONS preflight. Backend, Docker, CodeQL and Trivy validation must be checked against the final PR head after all commits; cancelled/superseded runs are not evidence of success.
 
-Remaining operator/release gates are unchanged: configure exact Northflank trusted proxy CIDRs; apply Flyway V56/V57; use a same-site HTTPS API hostname; verify browser cookie/Origin behavior and payment concurrency in PostgreSQL staging; run ZAP and authenticated IDOR/role tests; review CSP reports; and obtain independent penetration-test evidence. No merge or production deployment is authorized by source changes alone.
+Remaining operator/release gates are unchanged: configure exact Northflank trusted proxy CIDRs; apply Flyway V57/V58; use a same-site HTTPS API hostname; verify browser cookie/Origin behavior and payment concurrency in PostgreSQL staging; run ZAP and authenticated IDOR/role tests; review CSP reports; and obtain independent penetration-test evidence. No merge or production deployment is authorized by source changes alone.
