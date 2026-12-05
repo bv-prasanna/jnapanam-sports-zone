@@ -24,7 +24,7 @@ public class TokenService {
         Instant expiry = now.plus(properties.accessTokenMinutes(), ChronoUnit.MINUTES);
         var roles = user.getRoles().stream().map(r -> r.getName().name()).toList();
         JwtClaimsSet claims = JwtClaimsSet.builder().issuer(SecurityConfig.JWT_ISSUER).audience(List.of(SecurityConfig.JWT_AUDIENCE)).issuedAt(now).expiresAt(expiry)
-                .subject(user.getId().toString()).claim("email", user.getEmail()).claim("name", user.getFullName()).claim("roles", roles).build();
+                .subject(user.getId().toString()).claim("email", user.getEmail()).claim("name", user.getFullName()).claim("roles", roles).claim("tokenVersion", user.getTokenVersion()).build();
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
         return new AccessToken(encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue(), expiry);
     }
