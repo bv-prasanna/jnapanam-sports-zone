@@ -96,3 +96,25 @@ These changes are source-level controls. CI must run on this branch before merge
 **Not security-certified / not approved for unrestricted production based on this source review.** The production guard and tests in this branch are an initial hardening slice. Distributed rate limiting, token versioning/current-role checks, issuer/audience validation, browser storage, secure upload scanning, full webhook verification evidence, security scanning and external penetration testing remain open until implemented and evidenced.
 
 Every closure requires: owner, code commit, automated test, CI run, staging evidence and independent QA retest. Do not mark a control closed solely because documentation exists.
+
+
+## Follow-up source audit — 2026-12-05
+
+A second source inspection confirmed that refresh tokens are already stored as SHA-256 hashes, have expiry/revocation timestamps, and are selected under a pessimistic database write lock during refresh. Device-signature hashes are also supported. This is a useful baseline; it is not sufficient evidence of refresh-token family replay containment, logout-all-devices, or password-reset invalidation. Those remain open until the corresponding lifecycle tests and implementation are verified.
+
+The current authentication throttling filter is process-local and uses the servlet remote address. It does not trust caller-supplied X-Forwarded-For, which is preferable to blindly trusting that header, but a multi-replica deployment still needs an edge or shared-store limiter. Current web configuration inspected in this pass does not establish a Content Security Policy or a complete security-header policy. Mobile session code persists the refresh token through the app storage abstraction; the exact native storage backend and Android backup exclusions must be verified before declaring secure-at-rest storage closed.
+
+The webhook controller requires Razorpay event ID and signature headers and passes the body to the payment service. Controller-level inspection alone does not prove raw-byte signature verification, amount/order binding, or safe replay behavior; service implementation and sandbox evidence remain required.
+
+### Verified vs. pending from this pass
+- [x] Refresh token values are hashed at rest; single-token refresh lookup uses a pessimistic write lock.
+- [x] Device signature binding is supported for refresh tokens.
+- [x] Auth rate limiting does not accept arbitrary caller-provided X-Forwarded-For as identity.
+- [ ] Refresh token family replay containment and session-wide revocation.
+- [ ] Shared/distributed rate limiting for multiple replicas and all OTP/MFA endpoints.
+- [ ] Native mobile secure-storage backend and backup exclusion verification.
+- [ ] Browser CSP and complete response-header policy.
+- [ ] End-to-end Razorpay signature, order/amount binding and replay tests.
+- [ ] File upload authorization, content-signature and malware scanning evidence.
+
+This is a source review update, not a claim that the open controls have been implemented or that a penetration test has been completed.
