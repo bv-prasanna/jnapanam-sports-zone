@@ -76,3 +76,8 @@ Schedule `scripts/production-backup.sh` daily with DB_URL and credentials inject
 Browser clients send `X-Jnapanam-Platform: web`; their refresh token is delivered only as an HttpOnly Secure SameSite=Lax cookie scoped to `/api/v1/auth`. Keep the frontend and API on the same registrable domain (for example, `jnapanam.in` and `api.jnapanam.in`) so SameSite=Lax works without weakening the cookie to SameSite=None. The web client sends credentialed requests and does not persist refresh tokens in localStorage. Native clients are not classified as web and continue using the JSON refresh-token response with Expo SecureStore.
 
 After deployment, verify browser login, reload/session restore, token rotation, logout, logout-all and legacy-token migration on the real HTTPS domain. Do not change the cookie to non-HttpOnly or SameSite=None to work around CORS; configure exact CORS origins and credentials instead.
+
+
+## Trusted ingress address configuration
+
+Set `APP_SECURITY_TRUSTED_PROXY_CIDRS` to the narrow, current CIDR ranges of the Northflank ingress peers that connect to the backend. Never use world-wide CIDRs. The application ignores X-Forwarded-For unless the immediate peer is trusted, then walks the forwarded chain from the right. Confirm the ingress sanitizes/appends X-Forwarded-For before enabling the production profile; missing configuration intentionally blocks startup.
