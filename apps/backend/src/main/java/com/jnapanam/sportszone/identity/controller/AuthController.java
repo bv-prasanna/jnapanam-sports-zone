@@ -38,7 +38,12 @@ public class AuthController {
         if (refreshToken == null || refreshToken.isBlank())
             throw new com.jnapanam.sportszone.common.exception.UnauthorizedException("Refresh token is missing");
         String deviceSignature = request == null ? null : request.deviceSignature();
-        return WebRefreshCookieSupport.forCurrentClient(auth.refresh(new RefreshRequest(refreshToken, deviceSignature)));
+        try {
+            return WebRefreshCookieSupport.forCurrentClient(auth.refresh(new RefreshRequest(refreshToken, deviceSignature)));
+        } catch (com.jnapanam.sportszone.common.exception.UnauthorizedException invalidSession) {
+            WebRefreshCookieSupport.clearForCurrentClient();
+            throw invalidSession;
+        }
     }
     @PostMapping("/logout") ResponseEntity<Void> logout(@RequestBody(required = false) RefreshRequest request) {
         String refreshToken = WebRefreshCookieSupport.refreshToken(request);
