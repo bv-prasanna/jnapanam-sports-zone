@@ -77,3 +77,7 @@ The browser now identifies itself with `X-Jnapanam-Platform: web`. Login and ver
 
 - Configure `APP_SECURITY_TRUSTED_PROXY_CIDRS` with the exact trusted Northflank ingress/proxy CIDRs. Do not use `0.0.0.0/0` or `::/0`. The production guard now refuses to start without this setting.
 - Test that a spoofed X-Forwarded-For from an untrusted peer is ignored and that the real client IP is resolved only through the trusted proxy chain.
+
+
+### DAST execution
+A manual OWASP ZAP baseline workflow is available at `.github/workflows/dast-zap-baseline.yml`. Run it against the HTTPS UAT/staging URL after each release candidate; do not scan production without explicit change approval. The workflow rejects non-HTTPS targets, produces an artifact report and fails on configured baseline findings. This is passive unauthenticated DAST only; it does not replace authenticated role/IDOR testing or an independent penetration test.
