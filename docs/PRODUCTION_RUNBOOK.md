@@ -1,35 +1,59 @@
-# Production operations runbook
+# Production operations runbook — Jnapanam Sports Zone
 
 ## Required production configuration
-Set strong `JWT_SECRET`, production PostgreSQL credentials, restrictive `CORS_ALLOWED_ORIGINS`, payment provider secrets, and `NOTIFICATION_PROVIDER_URL/TOKEN`. Keep `EXPOSE_DEVELOPMENT_RESET_TOKEN=false`.
 
-## Monitoring
-Backend exposes Spring Boot Actuator `/actuator/health`, `/actuator/info`, and `/actuator/metrics`. Production monitoring should probe health every minute and alert after consecutive failures. Track HTTP 5xx rate, JVM memory, DB connection pool, payment webhook failures and notification delivery failures.
+Use managed secrets for JWT signing, PostgreSQL, Razorpay, SMTP, SMS and any external provider. Never commit credentials or print secret values in deployment logs. Run only with `SPRING_PROFILES_ACTIVE=prod` (or `production`) after the production configuration guard is merged and verified.
+
+Required controls:
+- Unique JWT secret (at least 256 bits), access token 10 minutes preferred (maximum 15), refresh lifetime maximum 30 days.
+- Razorpay provider only, with key ID, key secret and webhook secret configured from the correct environment.
+- Unique database password; exact HTTPS CORS origins; no wildcard.
+- Fixed test OTP and development reset-token exposure disabled.
+- Health details and all non-health actuator endpoints restricted.
+- Trusted proxy addresses explicitly configured; edge/WAF rate limits enabled for login, OTP, MFA and password reset.
+- Do not enable live recurring mandates/refunds until provider permissions, webhook delivery and ledger reconciliation have been verified.
+
+## Monitoring and alerting
+
+Probe readiness and liveness separately. Alert on repeated health failures, elevated 5xx/429 rates, auth abuse, DB pool exhaustion, payment webhook signature failures/retries, uncertain refunds, OTP/email/SMS delivery failures, backup failures and dependency/security alerts.
+
+Log correlation ID, route template, method, status, duration and safe error class. Never log passwords, OTPs, access/refresh tokens, Authorization headers, signing/provider secrets, payment card data, customer document contents or presigned URLs. Restrict log access and define retention.
 
 ## Database backups
-Run a PostgreSQL logical backup at least daily and before every production migration:
+
+Run an encrypted logical backup at least daily and before every production migration:
 ```bash
 pg_dump --format=custom --no-owner --dbname="$DB_URL" --file="jnapanam-$(date +%Y%m%d-%H%M).dump"
 ```
-Encrypt backups at rest, copy them to separate durable storage, retain daily/weekly/monthly generations according to the owner's policy, and test restoration regularly.
 
-Restore rehearsal:
+Store encrypted backups off-host with least-privilege access and retention policy. Test restoration monthly and after material schema changes:
 ```bash
 pg_restore --clean --if-exists --no-owner --dbname="$RESTORE_DB_URL" jnapanam-YYYYMMDD-HHMM.dump
 ```
 
 ## Deployment gate
-1. Application CI green on the exact release commit.
-2. Database backup completed.
-3. Flyway migration validated on staging/restore database.
-4. Health endpoint green after deployment.
-5. Smoke-test login/MFA, booking/payment, operations check-in, membership, training, tournament and shop.
-6. Verify notification provider and payment webhooks.
-7. Record deployment SHA and rollback point.
+
+1. Exact release SHA has green backend, web, mobile and container CI.
+2. Security review register has no open P0/P1 issues.
+3. Backup and restore rehearsal completed; Flyway migration validated on restored/staging DB.
+4. Production startup guard passes without exposing secret values.
+5. HTTPS, CORS, rate limits, actuator access and health checks verified.
+6. OTP/MFA, booking, membership, payment capture/refund/webhook and notification smoke tests pass.
+7. Record deployment SHA, migration version, backup ID, approver, monitoring links and rollback SHA.
+
+## Incident response
+
+1. Triage severity and preserve relevant audit/correlation IDs.
+2. Revoke affected user sessions; rotate JWT/provider/database credentials as appropriate.
+3. Disable compromised integration keys and suspend payment/OTP flows if integrity is uncertain.
+4. Preserve forensic logs without copying secrets or customer payloads into tickets.
+5. Restore only from verified clean backups; validate payment and booking reconciliation.
+6. Record timeline, impact, containment, recovery and follow-up actions.
 
 ## Rollback
-Application rollback is to the previous known-good image/SHA. Database migrations are forward-only; restore from the pre-deployment backup when a migration cannot be safely forward-fixed.
 
+Application rollback uses the previous known-good image/SHA. Database migrations are forward-only unless the migration explicitly documents a safe rollback; restore from the pre-deployment backup when a forward fix is unsafe. Confirm booking/payment reconciliation after rollback.
 
 ## Automated backup job
-Schedule `scripts/production-backup.sh` daily in the production scheduler with DB_URL, DB_USERNAME and PGPASSWORD secrets. Retain at least 14 days, copy backups to durable off-host/object storage, and perform a monthly restore rehearsal. `/actuator/health` is the deployment and uptime probe; alert on non-2xx health responses, elevated 5xx rate, DB connection failures and backup-job failures.
+
+Schedule `scripts/production-backup.sh` daily with DB_URL and credentials injected as secrets. Retain at least 14 days, copy to durable off-host/object storage and perform monthly restore rehearsals.
