@@ -63,8 +63,12 @@ class DatabaseBackedJwtAuthenticationConverterTest {
     }
 
     private Jwt jwt(UUID id) {
+        return jwt(id, 0L);
+    }
+
+    private Jwt jwt(UUID id, long tokenVersion) {
         return Jwt.withTokenValue("test").header("alg", "none")
-                .subject(id.toString()).issuedAt(Instant.now())
-                .expiresAt(Instant.now().plusSeconds(60)).build();
+                .subject(id.toString()).claim("tokenVersion", tokenVersion)
+                .issuedAt(Instant.now()).expiresAt(Instant.now().plusSeconds(60)).build();
     }
 }
