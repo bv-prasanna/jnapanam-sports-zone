@@ -44,7 +44,7 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
     private final AtomicLong cleanupCounter = new AtomicLong();
 
     public AuthRateLimitFilter(JdbcTemplate jdbc, TrustedClientAddressResolver clientAddresses,
-            @Value("${app.security.auth-rate-limit-per-minute:60}") int limit) {
+            @Value("${app.security.auth-rate-limit-per-minute:10}") int limit) {
         this.jdbc = jdbc;
         this.clientAddresses = clientAddresses;
         this.limit = Math.max(5, limit);
