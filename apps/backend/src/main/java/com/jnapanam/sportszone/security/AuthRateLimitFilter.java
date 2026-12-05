@@ -20,7 +20,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
  * Shared, atomic authentication throttling. The database bucket is common to all
- * application replicas; caller-supplied forwarding headers are deliberately ignored.
+ * application replicas; forwarding headers are accepted only through configured trusted ingress CIDRs.
  * If the limiter store is unavailable, authentication endpoints fail closed.
  */
 @Component
@@ -56,8 +56,7 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
         String path = request.getRequestURI();
         // Cover login, refresh, registration and every MFA/OTP/password flow.
         // Logout is intentionally excluded so a throttled client can always revoke a session.
-        return !path.startsWith("/api/v1/auth/") || path.equals("/api/v1/auth/logout")
-                || path.equals("/api/v1/auth/logout-all");
+        return !path.startsWith("/api/v1/auth/") || path.equals("/api/v1/auth/logout");
     }
 
     @Override
