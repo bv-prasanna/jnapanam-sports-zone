@@ -1,0 +1,98 @@
+# Jnapanam Security Review & BuildPro Parity Plan
+
+**Review date:** 2026-12-05  
+**Reviewed ref:** `main` at `e947b0ba348e7e829b94097ac80bc7547961f152`  
+**Implementation branch:** `security/buildpro-parity-hardening-20261205`  
+**Review type:** repository/source and CI metadata review. This is not a penetration test, production infrastructure inspection, database audit, or security certification.
+
+## Development status snapshot
+
+The repository contains substantial application functionality and security foundations. The backend Maven build is configured with JaCoCo thresholds of 55% line and 35% branch coverage; web and mobile CI run build/type/test checks. A recent Application CI run for PR #141 completed successfully, but that is a PR-head run, not proof that every main-branch release gate or production control is green. The repository's current main head is the SHA above. The earlier November security review is historical and must not be treated as a current certification.
+
+**Requirement completion percentage: not yet defensibly measurable.** There is no single approved, traceable requirements baseline with weighted acceptance criteria and evidence for every BE/web/mobile/integration requirement. A percentage such as 98% would therefore be misleading. The security work below is tracked independently by implementation status and release evidence.
+
+## Executive summary
+
+Already present in source:
+- BCrypt password hashing (cost 12), stateless JWT resource-server validation, method security, CORS allow-list configuration and public/private route separation.
+- Production rejection of the known source-controlled JWT signing key.
+- 60-minute default access-token lifetime, hashed refresh-token persistence, refresh-token expiry/revocation fields and device metadata.
+- Login/password reset rate limiting using the socket peer address rather than trusting caller-supplied X-Forwarded-For. The limiter is in-process and explicitly not distributed.
+- Fixed test OTP is disabled by default; test profile enables it only for automated tests.
+- Payment webhook endpoint requires Razorpay event ID/signature headers; webhook event metadata is persisted with a unique provider event ID and payload hash. Payment lifecycle tests exist.
+- Backend/web/mobile CI workflows and backend JaCoCo report/check.
+
+## BuildPro parity comparison
+
+| Security control | BuildPro hardening baseline | Jnapanam source status | Remaining action |
+|---|---|---|---|
+| JWT issuer + audience | Implemented | Issuer is present; explicit audience validation not observed in reviewed Jnapanam token code | Add audience claim/validator and negative tests |
+| Short access token | 10-minute default, bounded | 60-minute default | Reduce to 10–15 minutes; validate maximum in prod |
+| Immediate access-token revocation | User token version + DB-authoritative account/role checks | Not observed in reviewed Jnapanam user/token model | Add token version, current active/role check and reset/role-change revocation |
+| Refresh-token lifecycle | Hashed storage, rotation/replay protection, revocation | Hash helper and revocation fields exist; full rotation/replay guarantees need tests and code trace | Test concurrent refresh, reuse detection, logout-all, password-reset invalidation |
+| Distributed auth throttling | Atomic PostgreSQL buckets | In-memory map per application instance | Replace with atomic DB-backed limiter; keep edge/WAF limits |
+| Proxy trust | Explicit trusted proxy handling | Caller X-Forwarded-For ignored; remoteAddr may be ingress address | Configure trusted proxy chain and edge/WAF policy; test multi-replica behavior |
+| File upload security | Signature, length, ownership, ClamAV fail-closed | Multipart limits exist; full signature/ownership/malware scan not established by this review | Inventory every upload path; enforce content signatures, authorization, private storage and malware scan |
+| Browser token storage | BuildPro review identifies localStorage as open | Exact web auth storage path not yet verified in this pass | Verify web storage and migrate to HttpOnly Secure SameSite cookies/BFF if bearer tokens are in localStorage |
+| CORS/security headers | Exact HTTPS production origins, security headers/CSP/HSTS | Configurable origins; wildcard/HTTP production enforcement not established | Fail-fast prod validation; add CSP/HSTS/frame/nosniff/referrer policy at app/edge |
+| Secrets/config | Production validation, separate encryption key | Known JWT default rejected; mock payment and dev DB defaults remain in shared config | Fail-fast prod guard for managed DB/JWT/payment secrets, OTP flags and HTTPS CORS |
+| Payment/webhooks | Signed webhook, idempotency and lifecycle validation | Signature headers and event dedupe metadata present | Validate raw-body signature path, event replay, amount/order binding, secret rotation and reconciliation |
+| CI supply-chain security | Security hardening includes security regression tooling | Main workflow lacks an evidenced dedicated SAST/SCA/secret scan gate in this review | Add/enable secret scan, dependency audit, SAST and container scan; retain artifacts/results |
+| Audit/logging | Redaction and audit expectations | Correlation/audit work exists; comprehensive redaction not verified | Assert no OTP/JWT/password/payment secrets/PII in logs and traces |
+| Actuator/API docs | Restricted actuator and API docs | Swagger admin-only; health endpoints public | Confirm all non-health actuator endpoints and metrics are role/network restricted |
+
+## Remediation committed in this branch
+
+- Add a production startup gate that refuses the mock payment provider, missing Razorpay credentials/webhook secret, development JWT secret, access-token lifetime above 15 minutes, refresh-token lifetime above 30 days, fixed test OTP, development reset-token exposure, default development DB password, and wildcard/non-HTTPS CORS origins.
+- Add focused unit tests for valid and invalid production configuration combinations.
+- Add this review and update the UAT/production gate and operations runbook.
+
+These changes are source-level controls. CI must run on this branch before merge. The guard deliberately does not create or rotate secrets; operators must provision managed secrets.
+
+## Security release checklist
+
+### Must pass before production
+- [ ] Production profile starts with managed JWT secret (unique, randomly generated, >= 256 bits), <=15-minute access token and <=30-day refresh lifetime.
+- [ ] Production startup rejects mock payments, missing Razorpay key ID/secret/webhook secret, development DB password, fixed OTP/reset-token exposure and non-HTTPS/wildcard CORS.
+- [ ] Exact deployed HTTPS origins and trusted ingress peer addresses are configured.
+- [ ] Edge/WAF and shared DB rate limits protect login, registration OTP, MFA, resend, forgot/reset password and refresh endpoints.
+- [ ] JWT issuer/audience validation, account-active/role revalidation and token-version revocation are implemented and negative-tested.
+- [ ] Refresh-token rotation, replay detection, logout and password-reset revocation are tested.
+- [ ] Razorpay raw-body HMAC verification, event ID dedupe, amount/order binding, replay handling and reconciliation pass sandbox and controlled live tests.
+- [ ] Upload paths have authorization/ownership, size limits, signature validation, malware scanning and private object storage; scanner outage fails closed for sensitive documents.
+- [ ] Browser auth storage, XSS defenses, CSP, HSTS, clickjacking, MIME sniffing and referrer policy are verified.
+- [ ] Logs redact passwords, OTPs, tokens, secrets, authorization headers, presigned URLs, payment data and sensitive customer records.
+- [ ] SAST, SCA, secret scan, container scan, DAST and independent penetration test have recorded results.
+- [ ] Encrypted backup and restore rehearsal, incident response, key rotation and rollback are documented and exercised.
+- [ ] External QA completes role/tenant/IDOR, auth abuse, payment, upload, mobile storage/network and API negative tests.
+
+## QA security regression matrix
+
+| ID | Scenario | Expected |
+|---|---|---|
+| SEC-QA-01 | Anonymous request to protected endpoint | 401 structured error; no sensitive detail |
+| SEC-QA-02 | Authenticated user with wrong role | 403; no cross-role data leakage |
+| SEC-QA-03 | Expired, tampered, wrong issuer/audience JWT | 401 |
+| SEC-QA-04 | Disable user or remove role, replay existing JWT | Rejected on next request after revocation implementation |
+| SEC-QA-05 | Password reset then replay old access/refresh tokens | Both rejected |
+| SEC-QA-06 | Replay rotated refresh token or concurrent refresh | Replay rejected; at most one valid successor |
+| SEC-QA-07 | Spoof X-Forwarded-For | Cannot bypass rate limit |
+| SEC-QA-08 | Attack across multiple backend replicas | Shared limit/edge WAF enforces configured threshold |
+| SEC-QA-09 | Test OTP enabled or dev reset exposure in production | Startup fails |
+| SEC-QA-10 | Mock provider/missing Razorpay secrets in production | Startup fails |
+| SEC-QA-11 | Invalid signature, duplicate event, altered amount/order webhook | Rejected or safely idempotent; no duplicate fulfillment |
+| SEC-QA-12 | Cross-customer document/profile upload/download | 403/404 owner-safe; no data exposure |
+| SEC-QA-13 | MIME spoof, oversized, malformed or malware fixture | Rejected; never published/available |
+| SEC-QA-14 | Wildcard, HTTP or unapproved CORS origin | Browser request blocked; prod startup rejects invalid config |
+| SEC-QA-15 | Non-admin actuator/Swagger access | 403/404; health-only public |
+| SEC-QA-16 | Inspect application, proxy and crash logs | No credentials, OTPs, JWTs, secrets or sensitive payloads |
+| SEC-QA-17 | Android backup, rooted-device and local-storage inspection | No plaintext long-lived credentials; secure storage used |
+| SEC-QA-18 | TLS interception / invalid certificate / cleartext HTTP | Requests fail; no cleartext credentials |
+| SEC-QA-19 | Dependency with known critical/high CVE | CI blocks or creates explicit reviewed exception |
+| SEC-QA-20 | Backup restore and key rotation drill | Recoverable data; old key/session invalidation understood |
+
+## Release decision
+
+**Not security-certified / not approved for unrestricted production based on this source review.** The production guard and tests in this branch are an initial hardening slice. Distributed rate limiting, token versioning/current-role checks, issuer/audience validation, browser storage, secure upload scanning, full webhook verification evidence, security scanning and external penetration testing remain open until implemented and evidenced.
+
+Every closure requires: owner, code commit, automated test, CI run, staging evidence and independent QA retest. Do not mark a control closed solely because documentation exists.
