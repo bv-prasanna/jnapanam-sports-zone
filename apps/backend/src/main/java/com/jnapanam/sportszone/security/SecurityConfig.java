@@ -44,12 +44,16 @@ public class SecurityConfig {
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(key)
                 .macAlgorithm(org.springframework.security.oauth2.jose.jws.MacAlgorithm.HS256).build();
         OAuth2TokenValidator<Jwt> issuerAndTime = JwtValidators.createDefaultWithIssuer(JWT_ISSUER);
-        OAuth2TokenValidator<Jwt> audience = jwt -> jwt.getAudience().contains(JWT_AUDIENCE)
+        OAuth2TokenValidator<Jwt> audience = jwt -> hasRequiredAudience(jwt)
                 ? OAuth2TokenValidatorResult.success()
                 : OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", "Required token audience is missing", null));
         decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(issuerAndTime, audience));
         return decoder;
     }
+    static boolean hasRequiredAudience(Jwt jwt) {
+        return jwt != null && jwt.getAudience() != null && jwt.getAudience().contains(JWT_AUDIENCE);
+    }
+
     @Bean CorsConfigurationSource corsConfigurationSource(CorsProperties properties) {
         CorsConfiguration cors = new CorsConfiguration();
         cors.setAllowedOrigins(properties.allowedOrigins());
