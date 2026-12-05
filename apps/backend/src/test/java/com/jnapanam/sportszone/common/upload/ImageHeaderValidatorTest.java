@@ -34,6 +34,9 @@ class ImageHeaderValidatorTest {
         assertFalse(ImageHeaderValidator.isSafeImage(webp(100, 100, true), "image/webp"));
         assertFalse(ImageHeaderValidator.isSafeImage(webp(5000, 5000, false), "image/webp"));
         assertTrue(ImageHeaderValidator.isSafeImage(webp(320, 240, false), "image/webp"));
+        byte[] mismatchedFrame = webp(100, 100, false);
+        put16le(mismatchedFrame, 44, 200);
+        assertFalse(ImageHeaderValidator.isSafeImage(mismatchedFrame, "image/webp"));
     }
 
     private static byte[] image(String format) throws Exception {
