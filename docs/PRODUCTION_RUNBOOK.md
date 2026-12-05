@@ -83,3 +83,12 @@ After deployment, verify browser login, reload/session restore, token rotation, 
 Set `APP_SECURITY_TRUSTED_PROXY_CIDRS` to the narrow, current CIDR ranges of the Northflank ingress peers that connect to the backend. Never use world-wide CIDRs. The application ignores X-Forwarded-For unless the immediate peer is trusted, then walks the forwarded chain from the right. Confirm the ingress sanitizes/appends X-Forwarded-For before enabling the production profile; missing configuration intentionally blocks startup.
 
 The shared auth limiter defaults to 10 POST attempts per minute per resolved client IP across auth/OTP/MFA/password endpoints (AUTH_RATE_LIMIT_PER_MINUTE can tune it). Standard logout remains available when throttled; logout-all is throttled.
+
+
+## Browser auth origin / CSRF control
+
+For browser requests marked `X-Jnapanam-Platform: web`, every `/api/v1/auth/**` request must carry an `Origin` that exactly matches one of `CORS_ALLOWED_ORIGINS`. The backend returns 403 (`WEB_AUTH_ORIGIN_REJECTED`) for a missing or unapproved origin. Keep the web app origin explicit; do not use wildcard CORS. Native clients use their existing secure token-storage flow and are not subject to this browser-only Origin filter. Validate login, OTP verification, refresh, logout and logout-all on the deployed HTTPS domains.
+
+## Dependency remediation
+
+The security branch updates the web and mobile npm lockfiles to patched dependency versions. Run the final Trivy filesystem scan and verify the final lockfile versions before release. The lockfile refresh automation is scoped to the security branch and must not be used to bypass dependency review or the CI quality gates.
