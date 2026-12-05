@@ -56,10 +56,10 @@ Passing source tests or a successful health check alone does not authorize produ
 
 ## Security hardening PR continuation (2026-12-05)
 
-The security branch now includes JWT audience validation, per-request active-user/current-role resolution, token-version revocation, refresh-token replay containment, authenticated logout-all, a PostgreSQL shared atomic authentication throttle (V56), token-version migration (V57), Cloudflare Pages security headers and Trivy filesystem scanning.
+The security branch now includes JWT audience validation, per-request active-user/current-role resolution, token-version revocation, refresh-token replay containment, authenticated logout-all, a PostgreSQL shared atomic authentication throttle (V57), token-version migration (V58), Cloudflare Pages security headers and Trivy filesystem scanning.
 
 **Before deploying this branch:**
-- Apply Flyway migrations V56 and V57 through the normal deployment pipeline.
+- Apply Flyway migrations V57 and V58 through the normal deployment pipeline.
 - Verify `JWT_ACCESS_MINUTES=10` (the source fallback is now 10) and never configure it above 15.
 - Confirm the production database role can create/read/update/delete the auth rate-limit bucket table.
 - Verify auth endpoints return 429 after the configured threshold and 503 (fail closed) if the limiter table is unavailable.
