@@ -5,6 +5,9 @@ import com.jnapanam.sportszone.common.exception.NotFoundException;
 import com.jnapanam.sportszone.identity.model.User;
 import com.jnapanam.sportszone.identity.model.UserStatus;
 import com.jnapanam.sportszone.identity.repository.UserRepository;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import javax.imageio.ImageIO;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -26,7 +29,13 @@ class ProfilePhotoControllerTest {
     final ProfilePhotoController controller=new ProfilePhotoController(users,jdbc);
 
     static byte[] png(){
-        return new byte[]{(byte)137,80,78,71,13,10,26,10,0,0,0,0,73,72,68,82};
+        try {
+            var output = new ByteArrayOutputStream();
+            ImageIO.write(new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB), "png", output);
+            return output.toByteArray();
+        } catch (java.io.IOException failure) {
+            throw new AssertionError(failure);
+        }
     }
     static Jwt jwt(UUID userId){
         return Jwt.withTokenValue("profile-test").header("alg","HS256").subject(userId.toString()).build();
