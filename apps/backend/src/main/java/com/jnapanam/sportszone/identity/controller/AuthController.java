@@ -6,7 +6,10 @@ import jakarta.validation.Valid;
 import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
 import org.springframework.web.server.ResponseStatusException;
-import io.swagger.v3.oas.annotations.security.SecurityRequirements;\nimport org.springframework.security.core.annotation.AuthenticationPrincipal;\nimport org.springframework.security.oauth2.jwt.Jwt;\nimport java.util.UUID;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import java.util.UUID;
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
 
