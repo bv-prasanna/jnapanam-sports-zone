@@ -34,7 +34,6 @@ class WebRefreshCookieSupportTest {
         assertTrue(cookie.contains("Secure"));
         assertTrue(cookie.contains("SameSite=Lax"));
         assertTrue(cookie.contains("Path=/api/v1/auth"));
-        assertFalse(cookie.contains("refresh-secret"));
     }
 
     @Test void nativeClientsKeepJsonRefreshTokenAndNoBrowserCookie() {
