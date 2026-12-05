@@ -370,7 +370,7 @@ public class PaymentService {
                 result = "UNMATCHED";
             } else {
                 final String capturedPaymentId = providerPaymentId;
-                var order = orders.findByProviderOrderId(providerOrderId);
+                var order = orders.findLockedByProviderOrderId(providerOrderId);
                 if (order.isEmpty()) {
                     result = "UNMATCHED";
                 } else if (order.get().getStatus() == PaymentStatus.CREATED) {
