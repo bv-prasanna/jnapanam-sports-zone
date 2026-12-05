@@ -24,7 +24,7 @@ public final class ImageHeaderValidator {
 
     private static Dimensions png(byte[] b) {
         byte[] signature = {(byte) 137, 80, 78, 71, 13, 10, 26, 10};
-        if (b.length < 24) return null;
+        if (b.length < 24 || u32be(b, 8) != 13) return null;
         for (int i = 0; i < signature.length; i++) if (b[i] != signature[i]) return null;
         if (ascii(b, 12, "IHDR") == false) return null;
         return new Dimensions(u32be(b, 16), u32be(b, 20));
