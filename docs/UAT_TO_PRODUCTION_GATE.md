@@ -81,3 +81,6 @@ The browser now identifies itself with `X-Jnapanam-Platform: web`. Login and ver
 
 ### DAST execution
 A manual OWASP ZAP baseline workflow is available at `.github/workflows/dast-zap-baseline.yml`. Run it against the HTTPS UAT/staging URL after each release candidate; do not scan production without explicit change approval. The workflow rejects non-HTTPS targets, produces an artifact report and fails on configured baseline findings. This is passive unauthenticated DAST only; it does not replace authenticated role/IDOR testing or an independent penetration test.
+
+
+- Run concurrent duplicate capture and refund webhook deliveries against PostgreSQL staging. Verify row locks serialize state transitions, event IDs remain unique, fulfilment/refund notifications occur once, and mismatched amount/order/payment IDs never alter financial state.
