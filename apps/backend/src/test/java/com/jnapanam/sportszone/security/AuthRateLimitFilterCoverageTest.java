@@ -22,7 +22,7 @@ class AuthRateLimitFilterCoverageTest {
             assertFalse(filter.shouldNotFilter(request(path)), path);
         }
         assertTrue(filter.shouldNotFilter(request("/api/v1/auth/logout")));
-        assertTrue(filter.shouldNotFilter(request("/api/v1/auth/logout-all")));
+        assertFalse(filter.shouldNotFilter(request("/api/v1/auth/logout-all")));
         assertTrue(filter.shouldNotFilter(request("/api/v1/profile/me")));
     }
 
