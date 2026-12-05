@@ -36,9 +36,10 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
     protected boolean shouldNotFilter(HttpServletRequest request) {
         if (!"POST".equals(request.getMethod())) return true;
         String path = request.getRequestURI();
-        return !(path.equals("/api/v1/auth/login")
-                || path.equals("/api/v1/auth/password/forgot")
-                || path.equals("/api/v1/auth/password/reset"));
+        // Cover login, refresh, registration and every MFA/OTP/password flow.
+        // Logout is intentionally excluded so a throttled client can always revoke a session.
+        return !path.startsWith("/api/v1/auth/") || path.equals("/api/v1/auth/logout")
+                || path.equals("/api/v1/auth/logout-all");
     }
 
     @Override
@@ -48,7 +49,7 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
         long minute = now / 60;
         String remoteAddress = request.getRemoteAddr();
         String key = (remoteAddress == null || remoteAddress.isBlank() ? "unknown" : remoteAddress)
-                + ":" + request.getRequestURI();
+                + ":auth";
         Window window = requests.compute(key, (ignored, previous) ->
                 previous == null || previous.minute() != minute
                         ? new Window(minute, 1) : new Window(minute, previous.count() + 1));
