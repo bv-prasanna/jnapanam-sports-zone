@@ -26,7 +26,7 @@ class DatabaseBackedJwtAuthenticationConverterTest {
         Role role = mock(Role.class);
         when(role.getName()).thenReturn(RoleName.CUSTOMER);
         when(user.isActive()).thenReturn(true);
-        when(user.getEmail()).thenReturn("customer@example.test");
+        when(user.getEmail()).thenReturn("customer@example.test");\n        when(user.getTokenVersion()).thenReturn(0L);
         when(user.getRoles()).thenReturn(Set.of(role));
         when(users.findById(id)).thenReturn(Optional.of(user));
 
@@ -42,6 +42,16 @@ class DatabaseBackedJwtAuthenticationConverterTest {
         when(inactive.isActive()).thenReturn(false);
         when(users.findById(id)).thenReturn(Optional.of(inactive));
         assertThrows(BadCredentialsException.class, () -> converter.convert(jwt(id)));
+    }
+
+    @Test void rejectsTokensIssuedBeforePasswordOrSessionRevocation() {
+        UUID id = UUID.randomUUID();
+        User user = mock(User.class);
+        when(user.isActive()).thenReturn(true);
+        when(user.getTokenVersion()).thenReturn(2L);
+        when(user.getRoles()).thenReturn(Set.of(mock(Role.class)));
+        when(users.findById(id)).thenReturn(Optional.of(user));
+        assertThrows(BadCredentialsException.class, () -> converter.convert(jwt(id, 1L)));
     }
 
     @Test void rejectsTokensWithoutValidUuidSubject() {
