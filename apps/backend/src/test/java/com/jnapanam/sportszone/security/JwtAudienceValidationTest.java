@@ -23,6 +23,17 @@ class JwtAudienceValidationTest {
         assertDoesNotThrow(() -> decoder.decode(token(List.of(SecurityConfig.JWT_AUDIENCE))));
         assertThrows(JwtException.class, () -> decoder.decode(token(List.of("another-api"))));
         assertThrows(JwtException.class, () -> decoder.decode(token(List.of())));
+        assertThrows(JwtException.class, () -> decoder.decode(tokenWithoutAudience()));
+    }
+
+    private String tokenWithoutAudience() {
+        Instant now = Instant.now();
+        var claims = JwtClaimsSet.builder().issuer(SecurityConfig.JWT_ISSUER)
+                .subject("d6f5f0b2-1d6b-4bca-a76f-55ac4a4cbf0a")
+                .issuedAt(now).expiresAt(now.plusSeconds(60)).build();
+        var encoder = NimbusJwtEncoder.withSecretKey(key).build();
+        return encoder.encode(JwtEncoderParameters.from(
+                JwsHeader.with(MacAlgorithm.HS256).build(), claims)).getTokenValue();
     }
 
     private String token(List<String> audience) {
