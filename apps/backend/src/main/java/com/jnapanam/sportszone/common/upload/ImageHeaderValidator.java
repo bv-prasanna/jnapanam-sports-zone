@@ -24,7 +24,7 @@ public final class ImageHeaderValidator {
 
     private static Dimensions png(byte[] b) {
         byte[] signature = {(byte) 137, 80, 78, 71, 13, 10, 26, 10};
-        if (b.length < 24 || u32be(b, 8) != 13) return null;
+        if (b.length < 33 || u32be(b, 8) != 13) return null;
         for (int i = 0; i < signature.length; i++) if (b[i] != signature[i]) return null;
         if (ascii(b, 12, "IHDR") == false) return null;
         return new Dimensions(u32be(b, 16), u32be(b, 20));
@@ -78,8 +78,11 @@ public final class ImageHeaderValidator {
                         + (u8(b, data + 3) << 2) + ((u8(b, data + 4) & 0x0f) << 10);
                 frame = new Dimensions(width, height);
             }
-            offset = (int) (dataEnd + (size & 1));
+            long next = dataEnd + (size & 1);
+            if (next > b.length) return null;
+            offset = (int) next;
         }
+        if (offset != b.length) return null;
         return canvas != null && frame != null ? canvas : frame;
     }
 
