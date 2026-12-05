@@ -6,7 +6,7 @@ import jakarta.validation.Valid;
 import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
 import org.springframework.web.server.ResponseStatusException;
-import io.swagger.v3.oas.annotations.security.SecurityRequirements;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;\nimport org.springframework.security.core.annotation.AuthenticationPrincipal;\nimport org.springframework.security.oauth2.jwt.Jwt;\nimport java.util.UUID;
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
 
@@ -32,4 +32,9 @@ public class AuthController {
     @PostMapping("/login") TokenResponse login(@Valid @RequestBody LoginRequest request) { return auth.login(request); }
     @PostMapping("/refresh") TokenResponse refresh(@Valid @RequestBody RefreshRequest request) { return auth.refresh(request); }
     @PostMapping("/logout") ResponseEntity<Void> logout(@Valid @RequestBody RefreshRequest request) { auth.logout(request); return ResponseEntity.noContent().build(); }
+    @PostMapping("/logout-all")
+    ResponseEntity<Void> logoutAll(@AuthenticationPrincipal Jwt jwt) {
+        auth.logoutAll(UUID.fromString(jwt.getSubject()));
+        return ResponseEntity.noContent().build();
+    }
 }
