@@ -24,6 +24,7 @@ app:
     refresh-token-days: 1
     privileged-mfa-required: false
     customer-mfa-required: false
+    auth-rate-limit-per-minute: 1000
     # Existing mobile-OTP integration tests are retained until migrated to email.
     mobile-otp-enabled: true
     # Test profile only: exercise password-reset token lifecycle without an email provider.
