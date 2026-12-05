@@ -39,12 +39,14 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
         """;
 
     private final JdbcTemplate jdbc;
+    private final TrustedClientAddressResolver clientAddresses;
     private final int limit;
     private final AtomicLong cleanupCounter = new AtomicLong();
 
-    public AuthRateLimitFilter(JdbcTemplate jdbc,
+    public AuthRateLimitFilter(JdbcTemplate jdbc, TrustedClientAddressResolver clientAddresses,
             @Value("${app.security.auth-rate-limit-per-minute:60}") int limit) {
         this.jdbc = jdbc;
+        this.clientAddresses = clientAddresses;
         this.limit = Math.max(5, limit);
     }
 
@@ -61,8 +63,7 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        String remoteAddress = request.getRemoteAddr();
-        String address = remoteAddress == null || remoteAddress.isBlank() ? "unknown" : remoteAddress;
+        String address = clientAddresses.resolve(request);
         String bucketKey = sha256(address + ":auth");
         final int count;
         try {
