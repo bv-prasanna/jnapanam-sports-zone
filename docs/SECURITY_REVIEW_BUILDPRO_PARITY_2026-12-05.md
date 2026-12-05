@@ -118,3 +118,27 @@ The webhook controller requires Razorpay event ID and signature headers and pass
 - [ ] File upload authorization, content-signature and malware scanning evidence.
 
 This is a source review update, not a claim that the open controls have been implemented or that a penetration test has been completed.
+
+
+## Implemented hardening additions — PR continuation
+
+The following implementation slices have now been added to this PR branch. They are pending the latest CI run and staging verification; do not mark them production-verified until those gates pass.
+
+- JWTs now carry the expected API audience and the decoder validates issuer, timestamps and audience.
+- Each authenticated API request resolves the JWT subject against the current user record, rejects missing/inactive accounts, and derives authorities from current database roles rather than stale JWT role claims.
+- A persisted user token version is included in newly issued access tokens. Password changes, account status changes, role changes, logout-all and detected refresh-token replay increment that version; the next request rejects stale access tokens.
+- Reuse of a revoked/rotated refresh token revokes all remaining refresh sessions for that account. An authenticated `POST /api/v1/auth/logout-all` endpoint revokes refresh sessions and invalidates access tokens.
+- Authentication throttling now uses a PostgreSQL atomic upsert bucket shared by backend replicas. It covers POST routes under `/api/v1/auth/**`, excluding logout endpoints, ignores caller-supplied forwarding headers, and fails closed with 503 if the limiter table is unavailable. Migration: V56.
+- Migration V57 adds `users.token_version`.
+- Cloudflare Pages response headers now include HSTS, MIME sniffing protection, clickjacking protection, referrer policy, permissions policy, COOP and CORP. The policy preserves same-origin camera access and payment popups.
+- Trivy filesystem dependency/configuration scanning has been added alongside CodeQL and Gitleaks.
+
+### Evidence and remaining boundaries
+
+New automated tests cover current-role lookup, inactive accounts, token-version invalidation, expected JWT audience, refresh-token replay containment, logout-all, shared auth throttling across endpoint changes, spoofed X-Forwarded-For and fail-closed limiter-store failure. These tests still require a green backend CI run.
+
+The existing profile-photo endpoint already limits size to 5 MB, checks JPG/PNG/WebP magic bytes and stores bytes in PostgreSQL. It does not yet demonstrate malware scanning or image re-encoding, and other upload paths require separate review.
+
+The Razorpay service already verifies webhook HMAC before deduplication, stores a unique provider event ID, binds captured payment amount/currency/order, and routes late or duplicate captures to reconciliation. The existing webhook lifecycle tests cover several replay and mismatch cases. Full staging evidence and concurrency testing are still required.
+
+Still open: web refresh-token storage is currently localStorage and needs an HttpOnly Secure SameSite cookie/BFF design; CSP is not yet enforced; distributed edge/WAF controls and per-account/device OTP abuse controls need staging tuning; external container scanning and authenticated DAST are not yet evidenced; independent penetration testing remains mandatory. Configure `JWT_ACCESS_MINUTES` to 10 (and never above 15) in the deployment environment; the existing source default is still 60 and the production guard will reject it if left unchanged.
