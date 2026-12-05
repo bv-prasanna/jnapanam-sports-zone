@@ -86,6 +86,10 @@ export async function refreshAccessToken():Promise<string|null>{
   return refreshInFlight;
 }
 export async function restoreAccessToken(){return !!(await refreshAccessToken());}
+export async function logoutAllDevices(){
+  await api<void>('/api/v1/auth/logout-all',{method:'POST'});
+  await clearMobileSession();
+}
 export async function clearMobileSession(){
   accessToken=null;
   await removeStoredValue(REFRESH_TOKEN_KEY);

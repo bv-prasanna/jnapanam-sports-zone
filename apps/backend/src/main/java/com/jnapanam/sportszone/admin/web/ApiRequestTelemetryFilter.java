@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /** Wraps Spring Security to keep a reference for rejected authentication and permission requests. */
-@Component @Order(-102)
+@Component @Order(-104)
 public class ApiRequestTelemetryFilter extends OncePerRequestFilter {
     public static final String CORRELATION_ATTRIBUTE="jnapanam.correlationId";
     public static final String AUDITED_ATTRIBUTE="jnapanam.auditRecorded";
