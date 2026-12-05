@@ -97,3 +97,6 @@ The security branch updates the web and mobile npm lockfiles to patched dependen
 ## Image upload constraints
 
 Profile photos remain limited to 5 MB and event images to 2 MB. Both endpoints validate file signatures and image headers; dimensions are capped at 4096 × 4096 and 16,777,216 total pixels, and animated WebP is rejected. Keep these limits in place. Public image responses must retain `X-Content-Type-Options: nosniff`. Current validation does not include malware scanning or full decode/re-encode.
+
+
+- Apply Flyway V63 (shared auth rate-limit buckets), V64 (user token version), and V65 (MFA attempt/resend limits) before routing traffic to the new application revision.
