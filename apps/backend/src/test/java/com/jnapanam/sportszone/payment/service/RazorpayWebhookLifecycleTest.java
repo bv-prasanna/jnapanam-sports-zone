@@ -185,7 +185,7 @@ class RazorpayWebhookLifecycleTest {
     }
     @Test void secondDistinctCapturedPaymentForPaidOrderRequiresReconciliation() throws Exception {
         PaymentOrder order=paidOrder();
-        when(orders.findByProviderOrderId("order_001")).thenReturn(Optional.of(order));
+        when(orders.findLockedByProviderOrderId("order_001")).thenReturn(Optional.of(order));
         event("evt-second-capture",
           "{\"event\":\"payment.captured\",\"payload\":{\"payment\":{\"entity\":{\"id\":\"pay_002\",\"order_id\":\"order_001\",\"amount\":10000,\"currency\":\"INR\",\"status\":\"captured\"}}}}");
         assertEquals("pay_001",order.getProviderPaymentId(),"the original payment remains linked to the order");
@@ -198,7 +198,7 @@ class RazorpayWebhookLifecycleTest {
 
     @Test void duplicateCapturedEventForSamePaymentIsAuditedWithoutSecondFulfilment() throws Exception {
         PaymentOrder order=paidOrder();
-        when(orders.findByProviderOrderId("order_001")).thenReturn(Optional.of(order));
+        when(orders.findLockedByProviderOrderId("order_001")).thenReturn(Optional.of(order));
         event("evt-same-capture-new-event-id",
           "{\"event\":\"payment.captured\",\"payload\":{\"payment\":{\"entity\":{\"id\":\"pay_001\",\"order_id\":\"order_001\",\"amount\":10000,\"currency\":\"INR\",\"status\":\"captured\"}}}}");
         ArgumentCaptor<PaymentWebhookEvent> captured=ArgumentCaptor.forClass(PaymentWebhookEvent.class);
@@ -219,7 +219,7 @@ class RazorpayWebhookLifecycleTest {
         when(booking.getStatus()).thenReturn(
             com.jnapanam.sportszone.booking.model.BookingStatus.PAYMENT_EXPIRED);
         when(bookings.findById(bookingId)).thenReturn(Optional.of(booking));
-        when(orders.findByProviderOrderId("order_late_123")).thenReturn(Optional.of(order));
+        when(orders.findLockedByProviderOrderId("order_late_123")).thenReturn(Optional.of(order));
         event("evt-late-captured",
           "{\"event\":\"payment.captured\",\"payload\":{\"payment\":{\"entity\":{\"id\":\"pay_late_123\",\"order_id\":\"order_late_123\",\"amount\":15000,\"currency\":\"INR\",\"status\":\"captured\"}}}}");
         assertEquals(PaymentStatus.PAID,order.getStatus());
