@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
+/** Regression coverage for browser cookie-origin CSRF enforcement. */
 class WebAuthOriginFilterTest {
     private final WebAuthOriginFilter filter = new WebAuthOriginFilter(
             new CorsProperties(List.of("https://jnapanam.in")));
