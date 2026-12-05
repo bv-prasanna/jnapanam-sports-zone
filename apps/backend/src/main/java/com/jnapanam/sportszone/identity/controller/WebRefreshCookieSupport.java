@@ -25,7 +25,8 @@ final class WebRefreshCookieSupport {
         if (attributes == null || !isWeb(attributes.getRequest())) return tokens;
         HttpServletRequest request = attributes.getRequest();
         HttpServletResponse response = attributes.getResponse();
-        if (response != null && tokens.refreshToken() != null) {
+        if (response == null) return tokens;
+        if (tokens.refreshToken() != null) {
             response.addHeader("Set-Cookie", cookie(request, tokens.refreshToken(), MAX_AGE).toString());
         }
         return new TokenResponse(tokens.tokenType(), tokens.accessToken(), tokens.accessTokenExpiresAt(), null);
