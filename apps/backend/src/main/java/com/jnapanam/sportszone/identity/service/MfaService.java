@@ -56,11 +56,11 @@ public class MfaService {
                 role.getName() == RoleName.ADMIN || role.getName() == RoleName.SUPER_ADMIN);
     }
 
-    @Transactional(noRollbackFor = MfaChallengeRequiredException.class)
+    @Transactional(noRollbackFor = {MfaChallengeRequiredException.class, InvalidMfaCodeException.class})
     public void verifyOrChallenge(User user, String code) {
         if (privileged(user) ? !required : !customerRequired) return;
         List<Map<String, Object>> rows = jdbc.queryForList(
-                "select enabled,challenge_hash,challenge_expires_at from privileged_mfa where user_id=?",
+                "select enabled,challenge_hash,challenge_expires_at,challenge_attempts,challenge_sent_at from privileged_mfa where user_id=? for update",
                 user.getId());
         if (rows.isEmpty()) {
             jdbc.update("insert into privileged_mfa(id,user_id,enabled) values(?,?,true)",
@@ -76,15 +76,32 @@ public class MfaService {
         Instant expiresAt = expiry instanceof Timestamp timestamp ? timestamp.toInstant()
                 : expiry instanceof Instant instant ? instant : null;
 
+        int attempts = row.get("challenge_attempts") instanceof Number value ? value.intValue() : 0;
+        Instant sentAt = row.get("challenge_sent_at") instanceof Timestamp timestamp
+                ? timestamp.toInstant()
+                : row.get("challenge_sent_at") instanceof Instant instant ? instant : null;
+
         if (code == null || code.isBlank()) {
+            if (sentAt != null && sentAt.isAfter(Instant.now().minusSeconds(60))) {
+                throw new MfaChallengeRequiredException();
+            }
             challenge(user);
             throw new MfaChallengeRequiredException();
         }
-        if (hash == null || expiresAt == null || Instant.now().isAfter(expiresAt))
+        if (attempts >= 5 || hash == null || expiresAt == null || Instant.now().isAfter(expiresAt))
             throw new InvalidMfaCodeException();
-        if (!code.matches("[0-9]{6}") || !encoder.matches(code, hash))
+        if (!code.matches("[0-9]{6}") || !encoder.matches(code, hash)) {
+            int nextAttempts = attempts + 1;
+            if (nextAttempts >= 5) {
+                jdbc.update("update privileged_mfa set challenge_hash=null,challenge_expires_at=null,challenge_attempts=?,updated_at=now() where user_id=?",
+                        nextAttempts, user.getId());
+            } else {
+                jdbc.update("update privileged_mfa set challenge_attempts=?,updated_at=now() where user_id=?",
+                        nextAttempts, user.getId());
+            }
             throw new InvalidMfaCodeException();
-        jdbc.update("update privileged_mfa set challenge_hash=null,challenge_expires_at=null,updated_at=now() where user_id=?",
+        }
+        jdbc.update("update privileged_mfa set challenge_hash=null,challenge_expires_at=null,challenge_attempts=0,updated_at=now() where user_id=?",
                 user.getId());
     }
 
@@ -110,7 +127,7 @@ public class MfaService {
                 throw new MfaEmailDeliveryException();
             }
         }
-        jdbc.update("update privileged_mfa set challenge_hash=?,challenge_expires_at=?,updated_at=now() where user_id=?",
+        jdbc.update("update privileged_mfa set challenge_hash=?,challenge_expires_at=?,challenge_attempts=0,challenge_sent_at=now(),updated_at=now() where user_id=?",
                 hash, Timestamp.from(Instant.now().plusSeconds(600)), user.getId());
         if (localConsoleMfa) System.out.println("[LOCAL TEST ONLY] MFA code for " + user.getEmail() + ": " + code);
     }
